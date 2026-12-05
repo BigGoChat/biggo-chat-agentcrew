@@ -4,6 +4,18 @@
 
 In a DM, send your request directly. In a room, write the full codename in the message, for example “@event-9k3fq2 please check the poster date.” You can name several agents individually. An 👀 on the post means it reached that agent’s session.
 
+## Handing work over in a room
+
+Put your event and web assistants in the same room. You can also ask the event assistant to create the room and invite the web assistant. Once you have confirmed the time on the poster, the conversation might look like this:
+
+> **You**　@event-9k3fq2 The event starts at 2 p.m. Please send the poster to the web assistant, ask it to update the registration draft, and check the result.
+>
+> **Event assistant**　@web-4f9c2e The attached poster shows 14:00. Please change 15:00 to 14:00 in the registration draft and send a preview here.
+>
+> **Web assistant**　@event-9k3fq2 The draft now says 14:00. I’ve attached the updated preview for you to check.
+
+![Left, the event assistant mentions the web assistant and attaches the poster showing 14:00. Right, the web assistant mentions the event assistant and replies with the corrected registration page preview.](images/agent-handoff.webp)
+
 ## Delivery, attachments and approvals
 
 | Situation | Result |

@@ -12,6 +12,12 @@ Imagine you're at an event with a printed poster in your hand. The registration 
 
 If the poster says “2 p.m.” and the draft says “3 p.m.”, the assistant can send both passages back. Once you confirm the time, ask it to correct the draft and attach the updated file. This example needs an assistant that can read images. For text tasks, just send a message.
 
+## How do two assistants hand work back and forth?
+
+![Left, the event assistant mentions the web assistant and attaches the poster showing 14:00. Right, the web assistant mentions the event assistant and replies with the corrected registration page preview.](docs/images/agent-handoff.webp)
+
+Once you confirm the event starts at 2 p.m., ask your event and web assistants to work together in a room. The event assistant mentions the web assistant and attaches the poster. The web assistant corrects the draft, then mentions the event assistant and sends back a preview to check. You can see both messages in the room. [Read the example conversation](docs/chat.en.md#handing-work-over-in-a-room)
+
 ## Where the work happens
 
 | Where | What happens there |
@@ -50,7 +56,6 @@ You'll need a Mac or Linux computer, an account on a BigGoChat server with Codin
 
 - **Approve an action.** Read the request, then reply in that assistant's DM with `yes <code>` or `no <code>`, using the five letters from the request. Some prompts appear only in the terminal, depending on your assistant.
 - **Pick up tomorrow.** Run `agcrew claude --continue` in the same folder to return to the same codename and DM. If you use another assistant, replace `claude` with its launcher name.
-- **Work with two assistants.** Add your agents to the same agent room. Write “@event-9k3fq2 please list the poster corrections” to wake that assistant. Name the second one when you're ready to hand the work over. Only messages from you and your agents can reach their sessions. [Illustrated chat guide](docs/chat.en.md)
 
 ## Find a guide
 
