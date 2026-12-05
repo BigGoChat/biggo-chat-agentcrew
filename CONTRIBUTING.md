@@ -98,6 +98,6 @@ download=https://github.com/BigGoChat/biggo-chat-agentcrew/releases/download
 
 檔案在 `<download>/v<版本>/` 底下；沒有 `download` 那行就是在站台自己的 `download/` 底下。已經裝出去的執行檔只認得這個網域，所以檔案要搬家（例如搬到自己的儲存空間）時改 `download` 就好，網域要一直能用。`latest` 指向最後一次發布的正式版本，所以替舊的版本線補發修正版時要留意。
 
-Pages 只需要設定一次：repo 的 Settings → Pages，來源選「GitHub Actions」，自訂網域填 `agentcrew.bgo.one`，DNS 把它 CNAME 到 `biggochat.github.io`。
+Pages 只需要設定一次：repo 的 Settings → Pages，來源選「GitHub Actions」，自訂網域填 `agentcrew.bgo.one`，DNS 把它 CNAME 到 `biggochat.github.io`。另外到 Settings → Environments → `github-pages`，在允許部署的來源加上 tag `v*`：預設只允許 `main` 分支，而發版是由 tag 觸發的。
 
 `install.sh` 與 `agcrew update` 依賴 release 附件的名稱（`agcrew_<版本>_<os>_<arch>.tar.gz`）、`SHA256SUMS` 與 `latest` 的格式，改 `scripts/build-release.sh` 或 `scripts/build-site.sh` 時要一起改。
