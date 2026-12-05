@@ -95,6 +95,69 @@ func TestPostTextListsAttachments(t *testing.T) {
 	}
 }
 
+// The servers of a cluster stamp posts with their own clocks: of two posts
+// made at nearly the same moment, the second to arrive can carry the
+// earlier time. It is still a post nobody has dealt with.
+func TestAPostThatArrivesLateWithAnEarlierTimeIsNotLost(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	s := loadState("https://chat.example.com", "key-1")
+	at := s.StartedAt + 60_000
+	if !s.handled("c1", "early", s.StartedAt-1) || s.handled("c1", "first", at) {
+		t.Fatal("a channel without a cursor is read from the start of the session")
+	}
+	if err := s.seen("c1", "first", at, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.seen("c1", "skipped", at+5, false); err != nil {
+		t.Fatal(err)
+	}
+	if s.handled("c1", "late", at-10) {
+		t.Error("a post that came after the cursor moved, with a time just before it, was taken for seen")
+	}
+	if !s.handled("c1", "first", at) || !s.handled("c1", "skipped", at+5) {
+		t.Error("a post that was dealt with came up again")
+	}
+	if !s.handled("c1", "old", at-cursorSlack-1) {
+		t.Error("a post from far behind the cursor was taken for new")
+	}
+	if s.since("c1") != at+5-cursorSlack {
+		t.Errorf("catch-up should start the slack before the cursor, got %d", s.since("c1")-at)
+	}
+
+	// The same after a restart, which is when catch-up reads those posts again.
+	again := loadState("https://chat.example.com", "key-1")
+	if again.handled("c1", "late", at-10) || !again.handled("c1", "first", at) || !again.handled("c1", "skipped", at+5) {
+		t.Errorf("what was dealt with is not kept across a restart: %+v", again.Recent)
+	}
+
+	// What falls out of the slack is forgotten, so the list stays short.
+	if err := again.seen("c1", "later", at+2*cursorSlack, true); err != nil {
+		t.Fatal(err)
+	}
+	if len(again.Recent["c1"]) != 1 {
+		t.Errorf("posts far behind the cursor are still listed: %+v", again.Recent["c1"])
+	}
+}
+
+// A state file written before posts near the cursor were listed has only
+// the cursor to go by: everything before it was dealt with.
+func TestAnOlderStateFileKeepsItsCursorAsTheLine(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	s := loadState("https://chat.example.com", "key-1")
+	cursor := s.StartedAt + 60_000
+	s.Cursors["c1"] = cursor
+	if err := config.WriteJSON(s.path, s); err != nil {
+		t.Fatal(err)
+	}
+	old := loadState("https://chat.example.com", "key-1")
+	if !old.handled("c1", "before", cursor-1) {
+		t.Error("a post from before the old cursor was taken for new")
+	}
+	if old.handled("c1", "after", cursor) {
+		t.Error("a post at the old cursor that was not delivered was taken for seen")
+	}
+}
+
 func TestStateSurvivesARestartWithoutLosingOrRepeating(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	s := loadState("https://chat.example.com", "key-1")
@@ -102,16 +165,16 @@ func TestStateSurvivesARestartWithoutLosingOrRepeating(t *testing.T) {
 	if s.since("c1") != started {
 		t.Fatalf("a channel with no cursor should be read from the start of the session")
 	}
-	if err := s.seen("c1", started+10, "p1"); err != nil {
+	if err := s.seen("c1", "p1", started+10, true); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.seen("c1", started+5, "p0"); err != nil { // an older post must not move the cursor back
+	if err := s.seen("c1", "p0", started+5, true); err != nil { // an older post must not move the cursor back
 		t.Fatal(err)
 	}
 
 	again := loadState("https://chat.example.com", "key-1")
-	if again.StartedAt != started || again.since("c1") != started+10 {
-		t.Errorf("cursor not kept: started=%d since=%d", again.StartedAt, again.since("c1"))
+	if again.StartedAt != started || again.Cursors["c1"] != started+10 {
+		t.Errorf("cursor not kept: started=%d cursor=%d", again.StartedAt, again.Cursors["c1"])
 	}
 	if !again.wasDelivered("p1") || !again.wasDelivered("p0") || again.wasDelivered("p2") {
 		t.Errorf("delivered posts not kept: %v", again.Delivered)
@@ -121,7 +184,7 @@ func TestStateSurvivesARestartWithoutLosingOrRepeating(t *testing.T) {
 	}
 
 	for i := 0; i < deliveredKept+50; i++ {
-		_ = again.seen("c1", started+10, "bulk")
+		_ = again.seen("c1", "bulk", started+10, true)
 	}
 	if len(again.Delivered) != deliveredKept {
 		t.Errorf("delivered list grew to %d", len(again.Delivered))

@@ -44,11 +44,11 @@ agent 仍然跑在你自己的電腦上，用的是你已經安裝、登入好�
 
   | CLI | 實測過的版本 | 備註 |
   |---|---|---|
-  | [Claude Code](https://github.com/anthropics/claude-code) | 2.1.330 | 用 channels（research preview）。Team、Enterprise 方案要管理員開啟 channels |
-  | [Codex CLI](https://github.com/openai/codex) | 0.167.0、0.172.0 | |
-  | Grok Build | 1.0.92 | |
-  | [opencode](https://opencode.ai) | 1.19.6、2.4.1 | 支援 1.19 以上與 2.x |
-  | Antigravity CLI（`agy`） | 1.5.24 | 每次啟動會先在終端機送出一則開場訊息 |
+  | [Claude Code](https://github.com/anthropics/claude-code) | 2.1.330、2.1.337 | 用 channels（research preview）。Team、Enterprise 方案要管理員開啟 channels |
+  | [Codex CLI](https://github.com/openai/codex) | 0.167.0、0.172.0、0.174.0 | |
+  | Grok Build | 1.0.92、1.0.104 | |
+  | [opencode](https://opencode.ai) | 1.19.6、2.4.1、2.4.5 | 支援 1.19 以上與 2.x |
+  | Antigravity CLI（`agy`） | 1.5.24、1.5.25 | 每次啟動會先在終端機送出一則開場訊息 |
 
 ## 安裝
 

@@ -14,6 +14,21 @@ import (
 
 const deliveredKept = 500
 
+// cursorSlack is how far behind a channel's cursor a post is still looked
+// at, in milliseconds. The servers of a cluster stamp posts with their own
+// clocks, so of two posts made at nearly the same moment the one that
+// arrives second can carry the earlier time. Taking the cursor for a line
+// nothing new comes from behind would lose that post.
+const cursorSlack = 30_000
+
+// handledPost is a post within cursorSlack of its channel's cursor that
+// has been dealt with. One without an id is a line instead: everything
+// before it was dealt with (how a cursor from an older state file is read).
+type handledPost struct {
+	ID string `json:"id,omitempty"`
+	At int64  `json:"at"`
+}
+
 // state is what has to survive a restart of the bridge so that no message
 // is lost or delivered twice: how far each channel has been read, and the
 // most recently delivered posts.
@@ -26,6 +41,10 @@ type state struct {
 	StartedAt int64            `json:"started_at"`
 	Cursors   map[string]int64 `json:"cursors"`
 	Delivered []string         `json:"delivered"`
+	// Recent is, per channel, the posts near its cursor that were dealt
+	// with, delivered or not: what tells them from a post that is new but
+	// carries an earlier time.
+	Recent map[string][]handledPost `json:"recent,omitempty"`
 
 	// Unseen is, per room, what happened there that was not put in front
 	// of the agent. It is handed over once, with the next message that is
@@ -57,6 +76,14 @@ func loadState(serverURL, sessionKey string) *state {
 	if s.Cursors == nil {
 		s.Cursors = map[string]int64{}
 	}
+	if s.Recent == nil {
+		s.Recent = map[string][]handledPost{}
+	}
+	for channelID, cursor := range s.Cursors {
+		if _, tracked := s.Recent[channelID]; !tracked {
+			s.Recent[channelID] = []handledPost{{At: cursor}}
+		}
+	}
 	if s.Unseen == nil {
 		s.Unseen = map[string][]recordEntry{}
 	}
@@ -76,14 +103,39 @@ func loadState(serverURL, sessionKey string) *state {
 	return s
 }
 
-// since is the point a channel has been read up to.
+// since is the point a channel has to be read from: a little before its
+// cursor (see cursorSlack), or for a channel without one, the moment the
+// session started.
 func (s *state) since(channelID string) int64 {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if cursor, ok := s.Cursors[channelID]; ok {
-		return cursor
+		return max(cursor-cursorSlack, 0)
 	}
 	return s.StartedAt
+}
+
+// handled reports whether a post was already dealt with, or is from before
+// what this session reads.
+func (s *state) handled(channelID, postID string, createAt int64) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if slices.Contains(s.Delivered, postID) {
+		return true
+	}
+	cursor, ok := s.Cursors[channelID]
+	if !ok {
+		return createAt < s.StartedAt
+	}
+	if createAt < cursor-cursorSlack {
+		return true
+	}
+	for _, r := range s.Recent[channelID] {
+		if r.ID == postID || (r.ID == "" && createAt < r.At) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *state) wasDelivered(postID string) bool {
@@ -92,24 +144,28 @@ func (s *state) wasDelivered(postID string) bool {
 	return slices.Contains(s.Delivered, postID)
 }
 
-// seen moves a channel's cursor forward; delivered also remembers the post.
-func (s *state) seen(channelID string, createAt int64, deliveredPostID string) error {
+// seen notes that a post was dealt with and moves its channel's cursor
+// forward; delivered also remembers it as one the agent was given.
+func (s *state) seen(channelID, postID string, createAt int64, delivered bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	changed := false
 	if createAt > s.Cursors[channelID] {
 		s.Cursors[channelID] = createAt
-		changed = true
 	}
-	if deliveredPostID != "" {
-		s.Delivered = append(s.Delivered, deliveredPostID)
+	// Only what is within the slack of the cursor can come up again.
+	from := s.Cursors[channelID] - cursorSlack
+	recent := s.Recent[channelID][:0:0]
+	for _, r := range append(s.Recent[channelID], handledPost{ID: postID, At: createAt}) {
+		if r.At >= from {
+			recent = append(recent, r)
+		}
+	}
+	s.Recent[channelID] = recent
+	if delivered {
+		s.Delivered = append(s.Delivered, postID)
 		if len(s.Delivered) > deliveredKept {
 			s.Delivered = s.Delivered[len(s.Delivered)-deliveredKept:]
 		}
-		changed = true
-	}
-	if !changed {
-		return nil
 	}
 	return config.WriteJSON(s.path, s)
 }

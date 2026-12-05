@@ -522,14 +522,13 @@ func (b *Bridge) deliver(ctx context.Context, post *chat.Post, channelType strin
 	b.mu.Lock()
 	member, ownerDM := b.member, b.ownerDM
 	b.mu.Unlock()
-	if member == nil || post.CreateAt < b.state.since(post.ChannelID) || b.state.wasDelivered(post.ID) {
+	if member == nil || b.state.handled(post.ChannelID, post.ID, post.CreateAt) {
 		return
 	}
 	b.rememberChannel(post.ChannelID, channelType)
 
 	skip := func() {
-		// One past the post, so the next catch-up does not look at it again.
-		if err := b.state.seen(post.ChannelID, post.CreateAt+1, ""); err != nil {
+		if err := b.state.seen(post.ChannelID, post.ID, post.CreateAt, false); err != nil {
 			b.opt.Log("saving state failed: %v", err)
 		}
 	}
@@ -616,7 +615,7 @@ func (b *Bridge) deliver(ctx context.Context, post *chat.Post, channelType strin
 				} else if _, err := b.client.CreatePost(ctx, post.ChannelID, "這個請求已經在終端機上回答過了，這則回覆不算數。", pending.postID, nil); err != nil {
 					b.opt.Log("note on answered request not posted: %v", err)
 				}
-				if err := b.state.seen(post.ChannelID, post.CreateAt, post.ID); err != nil {
+				if err := b.state.seen(post.ChannelID, post.ID, post.CreateAt, true); err != nil {
 					b.opt.Log("saving state failed: %v", err)
 				}
 				return
@@ -664,7 +663,7 @@ func (b *Bridge) deliver(ctx context.Context, post *chat.Post, channelType strin
 		b.opt.Log("delivering post %s failed: %v", post.ID, err)
 		return
 	}
-	if err := b.state.seen(post.ChannelID, post.CreateAt, post.ID); err != nil {
+	if err := b.state.seen(post.ChannelID, post.ID, post.CreateAt, true); err != nil {
 		b.opt.Log("saving state failed: %v", err)
 	}
 	b.state.clearNotices(len(w.notices))

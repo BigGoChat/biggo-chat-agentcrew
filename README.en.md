@@ -47,11 +47,11 @@ You (BigGoChat DM)                       Your terminal
 
   | CLI | Tested with | Notes |
   |---|---|---|
-  | [Claude Code](https://github.com/anthropics/claude-code) | 2.1.330 | Uses channels (research preview). On Team and Enterprise plans an admin has to enable channels |
-  | [Codex CLI](https://github.com/openai/codex) | 0.167.0, 0.172.0 | |
-  | Grok Build | 1.0.92 | |
-  | [opencode](https://opencode.ai) | 1.19.6, 2.4.1 | 1.19 or later, and 2.x |
-  | Antigravity CLI (`agy`) | 1.5.24 | Opens every start with an introduction sent in the terminal |
+  | [Claude Code](https://github.com/anthropics/claude-code) | 2.1.330, 2.1.337 | Uses channels (research preview). On Team and Enterprise plans an admin has to enable channels |
+  | [Codex CLI](https://github.com/openai/codex) | 0.167.0, 0.172.0, 0.174.0 | |
+  | Grok Build | 1.0.92, 1.0.104 | |
+  | [opencode](https://opencode.ai) | 1.19.6, 2.4.1, 2.4.5 | 1.19 or later, and 2.x |
+  | Antigravity CLI (`agy`) | 1.5.24, 1.5.25 | Opens every start with an introduction sent in the terminal |
 
 ## Install
 

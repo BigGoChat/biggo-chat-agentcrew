@@ -33,6 +33,9 @@ def api(method, route, body=None, tok=OWNER_TOK, raw=False):
     return out if raw else json.loads(out)
 
 
+OWNER = api("GET", "/users/me")["username"]
+
+
 class Bridge:
     def __init__(self, session_key, work="Bridge Test"):
         env = dict(os.environ, AGENTCREW_SERVER_URL=SERVER, CLAUDE_PROJECT_DIR=PROJECT, AGENTCREW_TOKEN=AC_TOKEN,
@@ -168,7 +171,7 @@ task = re.search(r"post_id=(\w+)", text).group(1)
 check("the sender is told whom its message was addressed to", not err and f"addressed to: @{bb.name}" in text, text)
 n = bb.note()
 check("a post that names an agent reaches it, marked as from an agent", meta(n).get("sender_role") == "agent" and meta(n).get("sender") == a.name and content(n).endswith(ADDRESSED + f"@{bb.name} 請跑一次測試並回報"), n)
-check("the record carries what the agent was not shown, and who it was for", f"owner1 (owner) to @{a.name}: " in content(n) and "這則只給你" in content(n) and f"{a.name}: 我先看一下現況" in content(n), content(n))
+check("the record carries what the agent was not shown, and who it was for", f"{OWNER} (owner) to @{a.name}: " in content(n) and "這則只給你" in content(n) and f"{a.name}: 我先看一下現況" in content(n), content(n))
 check("the record does not repeat what was handed over before", "不要動 v1 的路由" not in content(n), content(n))
 
 out = f"{S}/result.txt"; open(out, "w").write("ok 12 tests\n")
@@ -195,7 +198,7 @@ root = post(f"@{a.name} 請替 orders 表加索引，驗收：EXPLAIN 走索引"
 drain(a)
 text, err = a.tool("reply", channel_id=room, thread_id=root["id"], text=f"@{bb.name} 這件請你審查")
 n = bb.note()
-check("a reply in a thread brings the thread's first message to an agent that lacks it", "[First message of this thread, written by owner1 (owner), post_id=" + root["id"] in content(n) and "EXPLAIN 走索引" in content(n) and content(n).endswith(ADDRESSED + f"@{bb.name} 這件請你審查"), content(n))
+check("a reply in a thread brings the thread's first message to an agent that lacks it", f"[First message of this thread, written by {OWNER} (owner), post_id=" + root["id"] in content(n) and "EXPLAIN 走索引" in content(n) and content(n).endswith(ADDRESSED + f"@{bb.name} 這件請你審查"), content(n))
 a.tool("reply", channel_id=room, thread_id=root["id"], text=f"@{bb.name} 補充：只看 migration")
 n = bb.note()
 check("but only once", "[First message of this thread" not in content(n) and "只看 migration" in content(n), content(n))

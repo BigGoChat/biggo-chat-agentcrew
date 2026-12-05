@@ -5,6 +5,8 @@ Needs a server with AgentcrewSettings.Enable on, and:
   E2E_SERVER_URL    e.g. http://127.0.0.1:61996
   E2E_OWNER_TOKEN   a session token of an ordinary user (the owner)
   E2E_AGENTCREW_TOKEN  an agentcrew token issued by that user
+  E2E_STRANGER_TOKEN   optional: a session token of another user, for a server
+                       where the script cannot create one
 Run from the repository root after `go build -o bin/agcrew ./cmd/agcrew`:
   AGENTCREW_HEARTBEAT=3s python3 test/e2e/e2e.py
 """
@@ -186,18 +188,22 @@ n = b.note()
 check("a verdict for no open request is an ordinary message", n and n["method"] == "notifications/claude/channel" and n["params"]["content"] == "yes abcde", n)
 
 # a stranger must not reach the session
-sname = f"stranger{int(time.time())}"
-stranger = api("POST", "/users", {"email": f"s{int(time.time())}@test.local", "username": sname, "password": "Passw0rd!xx"})
-if "id" not in stranger:
-    # Looked up by name: a server that has seen many test runs has more
-    # users than one page of the list holds.
-    stranger = api("GET", f"/users/username/{sname}")
-# (login + DM as stranger)
-import http.client
-from urllib.parse import urlparse
-c = http.client.HTTPConnection(urlparse(SERVER).netloc)
-c.request("POST", "/api/v4/users/login", json.dumps({"login_id": stranger["username"], "password": "Passw0rd!xx"}))
-r = c.getresponse(); r.read(); stok = r.getheader("Token")
+stok = os.environ.get("E2E_STRANGER_TOKEN")
+if stok:
+    # A server that does not let anyone sign up: an account that exists.
+    stranger = api("GET", "/users/me", tok=stok)
+else:
+    sname = f"stranger{int(time.time())}"
+    stranger = api("POST", "/users", {"email": f"s{int(time.time())}@test.local", "username": sname, "password": "Passw0rd!xx"})
+    if "id" not in stranger:
+        # Looked up by name: a server that has seen many test runs has more
+        # users than one page of the list holds.
+        stranger = api("GET", f"/users/username/{sname}")
+    import http.client
+    from urllib.parse import urlparse
+    c = http.client.HTTPConnection(urlparse(SERVER).netloc)
+    c.request("POST", "/api/v4/users/login", json.dumps({"login_id": stranger["username"], "password": "Passw0rd!xx"}))
+    r = c.getresponse(); r.read(); stok = r.getheader("Token")
 sdm = api("POST", "/channels/direct", [stranger["id"], me["user_id"]], tok=stok)
 if "_status" not in sdm:
     # Before the sandbox phase anyone can open a DM with a member; the
@@ -210,11 +216,13 @@ else:
 
 # offline catch-up, no duplicates
 b.close()
-api("POST", "/posts", {"channel_id": ch, "message": "離線時送的 1"})
-api("POST", "/posts", {"channel_id": ch, "message": "離線時送的 2"})
+# The order is the server's: two posts made back to back can get their
+# times from different nodes of a cluster, and the later one the earlier time.
+late = [api("POST", "/posts", {"channel_id": ch, "message": "離線時送的 1"}), api("POST", "/posts", {"channel_id": ch, "message": "離線時送的 2"})]
+late = [p["message"] for p in sorted(late, key=lambda p: p["create_at"])]
 b = Bridge(key)
 n1, n2 = b.note(), b.note()
-check("posts sent while offline arrive in order after restart", n1 and n2 and [n1["params"]["content"], n2["params"]["content"]] == ["離線時送的 1", "離線時送的 2"], (n1, n2))
+check("posts sent while offline arrive in the server's order after restart", n1 and n2 and [n1["params"]["content"], n2["params"]["content"]] == late, (late, n1, n2))
 check("nothing is delivered twice", b.note(3) is None)
 check("same session key is the same member", f'user id {me["user_id"]}' in b.init["result"]["instructions"])
 
