@@ -56,7 +56,7 @@ If the terminal reports `agcrew: command not found`, the installer prints the co
 
    agentcrew prints the session's codename at startup (`agcrew：這個 session 以 web-9k3fq2 上線`, "this session is online as web-9k3fq2"). Claude Code asks once whether to load the development channel: choose "I am using this for local development".
 
-4. Open a DM with that codename in chat and send it a message. Try “Reply with the name of your current folder.” A reply in the DM confirms the round trip.
+4. A new assistant greets the token owner in a DM the first time it connects. Resuming the same assistant or reconnecting keeps that conversation. Reply with “Reply with the name of your current folder.” A reply in the DM confirms the round trip.
 
 ## Tab completion
 

@@ -311,6 +311,15 @@ func (c *Client) CreatePost(ctx context.Context, channelID, message, rootID stri
 	return &post, c.json(ctx, http.MethodPost, "/posts", in, &post)
 }
 
+// CreateGreeting gives simultaneous attempts for the same member the same
+// pending post ID so the server can deduplicate the request.
+func (c *Client) CreateGreeting(ctx context.Context, dm, userID, message string) (*Post, error) {
+	var post Post
+	return &post, c.json(ctx, http.MethodPost, "/posts", map[string]string{
+		"channel_id": dm, "message": message, "pending_post_id": "agentcrew-hi-" + userID,
+	}, &post)
+}
+
 func (c *Client) GetPost(ctx context.Context, postID string) (*Post, error) {
 	var post Post
 	return &post, c.json(ctx, http.MethodGet, "/posts/"+url.PathEscape(postID), nil, &post)

@@ -50,7 +50,7 @@ You'll need a Mac or Linux computer, an account on a BigGoChat server with Codin
    agcrew claude
    ```
 
-4. **Send a DM to that codename in BigGoChat.** Try “Reply with the name of your current folder.” The 👀 reaction means your message reached the session. A reply with the folder name confirms the round trip.
+4. **Reply to your assistant’s greeting.** The first time a new assistant connects, it sends a DM to the BigGoChat account that created its token. Reply with “Reply with the name of your current folder.” The 👀 reaction means your message reached the session. A reply with the folder name confirms the round trip.
 
 ## Everyday use
 

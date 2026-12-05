@@ -36,6 +36,11 @@ type state struct {
 	mu   sync.Mutex
 	path string
 
+	// New state starts with a greeting due. Older state files have already
+	// been online, so upgrading the CLI does not greet an existing DM.
+	GreetingPending bool   `json:"greeting_pending,omitempty"`
+	GreetingMember  string `json:"greeting_member,omitempty"`
+
 	// StartedAt is when this session key was first seen here. A channel
 	// with no cursor yet is read from this moment, not from its beginning.
 	StartedAt int64            `json:"started_at"`
@@ -97,6 +102,7 @@ func loadState(serverURL, sessionKey string) *state {
 		s.PrivateTalk = map[string][]int64{}
 	}
 	if s.StartedAt == 0 {
+		s.GreetingPending = true
 		s.StartedAt = time.Now().UnixMilli()
 		_ = config.WriteJSON(s.path, s)
 	}

@@ -33,7 +33,7 @@ void main() {
   float t = clock;
   vec3 cold = vec3(.48, .35, 1.);
   vec3 warm = vec3(1., .39, .16);
-  if (compact > .5 && stage < .5) {
+  if (compact > .5 && (stage < .5 || stage > 2.5)) {
     cold = vec3(.23, .86, .76);
     warm = vec3(.64, .47, 1.);
   }

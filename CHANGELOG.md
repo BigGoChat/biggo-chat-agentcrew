@@ -4,7 +4,11 @@
 
 ## [Unreleased]
 
-- 正式站新增 WebGL 對話示範，可切換派工、交接與回報，查看每一則訊息的發送者與接收者。
+## [0.1.1] - 2026-12-06
+
+- 新助理首次上線會在與 token 擁有者的一對一私訊自我介紹。接續同一個助理、斷線重連或升級既有工作階段時不會重複問候。
+
+- 正式站新增 WebGL 對話模擬，可逐則查看活動勘誤、訂單對帳、雙語校稿，以及私訊核准的兩種結果。安裝指令支援一鍵複製。
 
 ## [0.1.0] - 2026-12-06
 
@@ -25,5 +29,6 @@
 - `agcrew status`：顯示目前的設定、版本與最新的發布版本。
 - `agcrew completion bash|zsh|fish`：印出 shell 的 Tab 補全設定。
 
-[Unreleased]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BigGoChat/biggo-chat-agentcrew/releases/tag/v0.1.0

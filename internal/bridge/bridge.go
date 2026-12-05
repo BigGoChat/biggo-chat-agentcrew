@@ -59,6 +59,7 @@ type Bridge struct {
 	mcp    *mcp.Server
 	state  *state
 
+	greetMu    sync.Mutex
 	signMu     sync.Mutex
 	lastSignIn time.Time
 
@@ -260,6 +261,56 @@ func (b *Bridge) signIn(ctx context.Context, force bool) error {
 	return nil
 }
 
+// greetOwner runs after the bridge is listening, not during the launcher's
+// preliminary token exchange. Reconnects and heartbeats retry a failed send.
+func (b *Bridge) greetOwner(ctx context.Context, dm string) {
+	if dm == "" {
+		return
+	}
+	b.greetMu.Lock()
+	defer b.greetMu.Unlock()
+	member, err := b.Member(0)
+	if err != nil || member.OwnerID == "" || member.UserID == "" {
+		return
+	}
+	s := b.state
+	s.mu.Lock()
+	last, pending := s.GreetingMember, s.GreetingPending
+	s.mu.Unlock()
+	if last == member.UserID {
+		return
+	}
+	if pending || last != "" {
+		message := fmt.Sprintf("嗨！我是 %s，已經上線了。你可以直接在這裡交代工作，或先問我「你現在開啟的是哪個資料夾？」", member.Codename)
+		// A previous process may have posted successfully but lost the reply
+		// or exited before saving state. Only count this member's own post.
+		history, err := b.client.PostsSince(ctx, dm, max(0, member.CreateAt-1))
+		if err != nil {
+			b.opt.Log("checking first greeting: %v", err)
+			return
+		}
+		found := false
+		for _, post := range history.Posts {
+			if post.UserID == member.UserID && post.Message == message {
+				found = true
+				break
+			}
+		}
+		if !found {
+			if _, err := b.client.CreateGreeting(ctx, dm, member.UserID, message); err != nil {
+				b.opt.Log("posting first greeting: %v", err)
+				return
+			}
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.GreetingMember, s.GreetingPending = member.UserID, false
+	if err := s.save(); err != nil {
+		b.opt.Log("saving greeting state: %v", err)
+	}
+}
+
 // Member waits for the first sign-in to settle, for at most the given time.
 func (b *Bridge) Member(wait time.Duration) (*chat.Member, error) {
 	deadline := time.Now().Add(wait)
@@ -406,9 +457,13 @@ func (b *Bridge) heartbeat(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if _, err := b.client.GetUser(ctx, "me"); err != nil && ctx.Err() == nil {
-				b.opt.Log("heartbeat failed: %v", err)
+			if _, err := b.client.GetUser(ctx, "me"); err != nil {
+				if ctx.Err() == nil {
+					b.opt.Log("heartbeat failed: %v", err)
+				}
+				continue
 			}
+			b.greetOwner(ctx, b.resolveOwner(ctx))
 		}
 	}
 }
@@ -427,7 +482,7 @@ func (b *Bridge) catchUp(ctx context.Context) {
 		b.deliverMu.Unlock()
 	}()
 
-	b.resolveOwner(ctx)
+	b.greetOwner(ctx, b.resolveOwner(ctx))
 	channels, err := b.client.MyChannels(ctx)
 	if err != nil {
 		b.opt.Log("catch-up: listing channels failed: %v", err)

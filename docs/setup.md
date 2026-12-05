@@ -57,7 +57,7 @@ go install github.com/BigGoChat/biggo-chat-agentcrew/cmd/agcrew@latest
 
    啟動時會印出這個 session 的代號，例如 `agcrew：這個 session 以 web-9k3fq2 上線`。Claude Code 會問一次是否載入開發中的 channel，選「I am using this for local development」。
 
-4. 在聊天室對這個代號開私訊，傳「請回覆你目前開啟的資料夾名稱」。收到回覆就表示訊息可以來回傳送。
+4. 新助理首次上線時，會私訊建立 token 的帳號並自我介紹。接續同一個助理或斷線重連時不會重複問候。在這則私訊裡回覆「請回覆你目前開啟的資料夾名稱」。收到回覆就表示訊息可以來回傳送。
 
 ## Tab 補全
 
