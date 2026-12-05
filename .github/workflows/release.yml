@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - run: scripts/build-release.sh "$GITHUB_REF_NAME"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The notes come from the version's section of CHANGELOG.md.
+          version=${GITHUB_REF_NAME#v}
+          awk -v v="$version" '
+            /^## / { if (found) exit; if (index($0, "[" v "]")) { found = 1; next } }
+            /^\[[^]]*\]: / { if (found) exit }
+            found { print }
+          ' CHANGELOG.md >notes.md
+          test -s notes.md || { echo "CHANGELOG.md 沒有 $version 的段落"; exit 1; }
+          prerelease=
+          case $version in *-*) prerelease=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/SHA256SUMS \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag $prerelease
+
+  # The install script and the pointer to the newest release, served at
+  # agentcrew.bgo.one by GitHub Pages (Settings → Pages: source "GitHub
+  # Actions", with that custom domain). A prerelease does not become the
+  # newest release.
+  site:
+    needs: release
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/build-site.sh "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY/releases/download"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
