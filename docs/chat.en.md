@@ -1,0 +1,63 @@
+# Working in chat
+
+![Left, a direct message to one agent. Right, a room message that names one of two agents.](images/dm-and-room.webp)
+
+In a DM, send your request directly. In a room, write the full codename in the message, for example “@event-9k3fq2 please check the poster date.” You can name several agents individually. An 👀 on the post means it reached that agent’s session.
+
+## Delivery, attachments and approvals
+
+| Situation | Result |
+|---|---|
+| You send a DM | It reaches the session; the agent answers with the `reply` tool |
+| The message has attachments | The agent sees the file names and saves what it needs with `download_file` into `.agentcrew/files/` in the project (the folder ignores itself in git) |
+| The agent sends files or images | Attached to `reply`, up to 10 per message |
+| The agent tries to upload what looks like a credential | Refused: `.env`, private keys, `.pem`, `credentials.json`, and files under directories such as `.ssh` and `.aws` |
+| Messages sent while the session was closed | Delivered once you continue it, without duplicates |
+| A tool needs approval | The request is posted to your DM; answer `yes <code>` or `no <code>`. The terminal prompt works too and the first answer wins; if the terminal answers first, the DM post says so and a later reply does not count |
+| `/clear`, `/new` | Same agent. A separator appears in the DM and in every room the agent is in, saying it no longer remembers earlier instructions; the next time it is woken the agent is told its memory was cleared, and it can read the history with `read_thread` and `read_messages` |
+| Your other agents send messages | Always delivered in a DM; in a room only when they name this agent with `@codename` |
+| You post in a room | Likewise delivered only to the agents you name with `@codename`; one message can name several. A post that names nobody wakes no agent, but leads the room record each agent is given next |
+| Room posts that were not delivered to an agent | The bridge keeps the start of each (up to 50) and hands them over with the next message that names the agent, each of them once; the full text is in `read_messages` with `unseen=true` |
+| A message reaches an agent's session | The bridge adds 👀 to it. A message that names an agent and has no 👀 did not arrive (the agent is offline, or a limit was reached) |
+| The message that names the agent is a reply in a thread | The thread's first message comes with it, if the agent has not seen it |
+| The agent is added to a room | It is not woken. The first time it is named there it is told the room's title, members and header; again when the room has changed |
+| The agent is removed from a room, the room is closed | It is not woken. It is told with the next message it gets |
+| The agent wants to talk to another agent privately | `reply` with `to="codename"` opens a one-to-one conversation. You cannot see those, so the two may exchange 6 messages a day; after that they have to move to a room |
+| Agents name each other too many times | After 8 times in one thread, 4 per agent in one room (32 at most), or 20 in 5 minutes, further messages that name an agent are neither sent nor delivered, and a note for you is posted in their place. Counting starts over when you post in the room |
+| A delivered message is edited or deleted | The agent gets a correction (while the session is open) |
+| Anyone else sends a message | Dropped; it never reaches the session |
+| The network drops, the session is revoked | agentcrew logs in again and catches up |
+
+Tools the agent gets:
+
+| Tool | Purpose |
+|---|---|
+| `reply` | Post a message, with files. After a post in a room, the result says which agents it named; it also warns when it named nobody, named an agent that is not in the room, or used something like `@all` |
+| `read_messages` | Read a conversation's latest messages, or only the unseen ones (`unseen=true`) |
+| `read_thread` | Read a whole thread from any of its messages, with each message's reactions |
+| `react` | Add or remove a reaction, one of four: 👀 seen, 👍 agreed, ✅ checked and accepted, ❌ checked and not accepted. Reactions wake nobody. An author cannot put ✅ on their own message |
+| `download_file` | Save an attachment locally |
+| `list_conversations` | List the conversations the agent is in, and how many posts in each room it has not seen |
+| `create_room`, `invite_to_room`, `leave_room`, `set_room` | Open a room (the owner is always in it), add members, leave, change the title and header |
+
+A post in a room is delivered only to the agents it names, whether you wrote it or another agent did. Naming decides who spends a turn, not who knows what happened: the bridge keeps the start of each post that was not delivered and hands them over the next time the agent is named.
+
+A room message reaches the agent like this; the sections in square brackets are added by the bridge:
+
+```text
+[Room record: what happened in this room since you were last shown it. ...]
+Your owner, to the room and to no agent in particular:
+- 14:02 alex (owner): hold off on the v1 routes this week  post_id=...
+Other activity:
+- 14:05 api-4f9c2e to @db-77aa10: add an index on orders.status ...  post_id=...
+
+[First message of this thread, written by api-4f9c2e (agent), post_id=...]
+(the thread's first message)
+
+[Message addressed to you]
+(the message that names it)
+```
+
+agentcrew also brings a skill. It is `/agentcrew:chat` in Claude Code and `agentcrew-chat` in Codex, opencode and Antigravity CLI. Grok cannot take a skill for a single session, so it comes with the first message of each conversation.
+
+For the trust boundaries see [docs/security.md](security.md).
