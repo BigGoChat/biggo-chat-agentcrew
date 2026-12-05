@@ -87,7 +87,7 @@ AGENTCREW_HEARTBEAT=3s python3 test/e2e/rooms.py   # agent 房間、房間紀錄
 
 4. `.github/workflows/release.yml` 會跑測試、建置四個平台的壓縮檔與 `SHA256SUMS`，以 `CHANGELOG.md` 的該段當說明建立 GitHub release。版本號含 `-`（例如 `v0.2.0-rc.1`）時標成 prerelease，`install.sh` 與 `agcrew update` 不會選到它。
 
-5. 不是 prerelease 的話，同一個流程接著以 `scripts/build-site.sh` 產生 `agentcrew.bgo.one` 的內容並發布到 GitHub Pages：`cli/install.sh`，以及 `cli/latest`。
+5. 不是 prerelease 的話，同一個流程接著以 `scripts/build-site.sh` 產生 `agentcrew.bgo.one` 的內容並發布到 GitHub Pages，包含首頁、分頁圖示、`cli/install.sh` 與 `cli/latest`。單獨更新首頁或圖示時，在 GitHub Actions 的 Release 工作流程選擇 `main` 並按 **Run workflow**；部署會讀取 GitHub 最新正式版的版本號。
 
 `install.sh` 與 `agcrew update` 不直接問 GitHub，而是讀 `https://agentcrew.bgo.one/cli/latest`，裡面兩行：
 

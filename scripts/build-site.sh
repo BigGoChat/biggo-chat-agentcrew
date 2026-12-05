@@ -20,12 +20,5 @@ rm -rf "$site"
 mkdir -p "$site/cli"
 cp "$root/install.sh" "$site/cli/install.sh"
 printf 'version=%s\ndownload=%s\n' "${tag#v}" "${download%/}" >"$site/cli/latest"
-# Someone who opens the address in a browser is sent to the project.
-cat >"$site/index.html" <<'HTML'
-<!doctype html>
-<meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=https://github.com/BigGoChat/biggo-chat-agentcrew">
-<title>agentcrew</title>
-<a href="https://github.com/BigGoChat/biggo-chat-agentcrew">agentcrew</a>
-HTML
+cp "$root/web/index.html" "$root/web/favicon.ico" "$root/docs/images/agentcrew-icon.png" "$site/"
 cat "$site/cli/latest"
