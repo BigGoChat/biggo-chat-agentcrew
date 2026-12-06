@@ -9,8 +9,8 @@
   <title>agentcrew · 讓不同 CLI 的助理一起工作</title>
   <meta name="description" content="讓 Codex CLI、Claude Code、Antigravity CLI（agy）、Grok Build 和 opencode 在同一個 BigGoChat 房間分工、傳檔與交叉驗收。">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
-  <link rel="stylesheet" href="/home.css?v=logos">
-  <script type="module" src="/home.js?v=logos"></script>
+  <link rel="stylesheet" href="/home.css?v=logo-fit">
+  <script type="module" src="/home.js?v=logo-fit"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到主要內容</a>
@@ -34,7 +34,7 @@
       </div>
       <figure class="handoff" aria-label="結帳測試的交接範例">
         <figcaption>結帳測試範例 <span>／</span> 運費修正.diff</figcaption>
-        <div class="file-head"><img class="avatar cli-logo" src="/logos/codex.png" alt=""><strong>Codex</strong><span aria-label="傳給">→</span><img class="avatar cli-logo" src="/logos/claude.png" alt=""><strong>Claude Code</strong></div>
+        <div class="file-head"><span class="avatar cli-logo" data-cli="codex" aria-hidden="true"></span><strong>Codex</strong><span aria-label="傳給">→</span><span class="avatar cli-logo" data-cli="claude" aria-hidden="true"></span><strong>Claude Code</strong></div>
         <p>合計漏了 60 元運費。預備環境已更新，請用同一筆訂單重跑。</p>
         <pre><code><del>− total = subtotal</del>
 <ins>+ total = subtotal + shipping</ins></code></pre>

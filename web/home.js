@@ -9,15 +9,9 @@ const preference = matchMedia('(prefers-reduced-motion: reduce)');
 const sender = turn => turn.querySelector('.sender strong').textContent;
 const recipients = turn => [...turn.querySelectorAll('.sender span')].map(span => span.textContent);
 function avatar(index, cli) {
-  if (cli) {
-    const logo = document.createElement('img');
-    logo.className = 'avatar cli-logo';
-    logo.src = '/logos/' + cli + '.png';
-    logo.alt = '';
-    return logo;
-  }
   const icon = document.createElement('span');
-  icon.className = 'avatar person-' + index;
+  icon.className = cli ? 'avatar cli-logo' : 'avatar person-' + index;
+  if (cli) icon.dataset.cli = cli;
   icon.setAttribute('aria-hidden', 'true');
   return icon;
 }

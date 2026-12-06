@@ -81,7 +81,12 @@ h2 { font-size: clamp(1.85rem, 1.3rem + 1.55vw, 2.8rem); line-height: 1.25; lett
 .channel { font-size: .78rem; color: var(--muted); margin-bottom: .2rem; }
 .members { display: flex; padding-inline-start: .45rem; }
 .avatar { width: 2.25rem; height: 2.25rem; flex: none; border-radius: 50%; border: 1px solid #183f392c; background-color: #f3e9d4; background-repeat: no-repeat; }
-.cli-logo { object-fit: contain; padding: .22rem; background-color: white; }
+.cli-logo { background-color: white; background-position: center; border-radius: 22%; }
+.cli-logo[data-cli="codex"] { background-image: url("/logos/codex.png"); background-size: 160%; }
+.cli-logo[data-cli="claude"] { background-image: url("/logos/claude.png"); background-size: 110%; }
+.cli-logo[data-cli="grok"] { background-image: url("/logos/grok.png"); background-size: 88%; }
+.cli-logo[data-cli="opencode"] { background-image: url("/logos/opencode.png"); background-size: auto 93%; }
+.cli-logo[data-cli="agy"] { background-image: url("/logos/agy.png"); background-size: 118%; }
 .members .avatar { width: 2rem; height: 2rem; margin-left: -.45rem; box-shadow: 0 0 0 2px var(--panel); }
 .person-0 { background-image: url("/agentcrew-chat.webp"); background-size: 910% auto; background-position: 8% 43%; }
 .person-1, .person-2 { background-image: url("/agent-handoff.webp"); background-size: 660% auto; background-position: 3.5% 84%; }
@@ -141,7 +146,7 @@ li[data-route="0"] .bubble { background: var(--own); border-radius: .85rem 0 .85
 .launchers dl { margin: 0 0 1rem; }
 .launchers dl div { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .25rem 0; }
 .launchers dt { display: flex; gap: .5rem; align-items: center; }
-.launchers .cli-logo { width: 1.55rem; height: 1.55rem; padding: .15rem; }
+.launchers .cli-logo { width: 1.55rem; height: 1.55rem; }
 .launchers dd { margin: 0; }
 .guide-link { color: var(--teal); text-decoration: underline; text-underline-offset: .2em; }
 footer { padding-block: 1rem; border-top: 1px solid var(--line); font-size: .85rem; }
