@@ -8,7 +8,14 @@ openLegacyInstallLink();
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
 const sender = turn => turn.querySelector('.sender strong').textContent;
 const recipients = turn => [...turn.querySelectorAll('.sender span')].map(span => span.textContent);
-function avatar(index) {
+function avatar(index, cli) {
+  if (cli) {
+    const logo = document.createElement('img');
+    logo.className = 'avatar cli-logo';
+    logo.src = '/logos/' + cli + '.png';
+    logo.alt = '';
+    return logo;
+  }
   const icon = document.createElement('span');
   icon.className = 'avatar person-' + index;
   icon.setAttribute('aria-hidden', 'true');
@@ -29,9 +36,12 @@ function mountScenario(scenario) {
 
   const messages = [...scenario.querySelectorAll('li')];
   const people = [...new Set(messages.flatMap(turn => [sender(turn), ...recipients(turn)]))];
-  scenario.querySelector('.members').append(...people.map((_, index) => avatar(index)));
+  const products = new Map([...scenario.querySelectorAll('.sender [data-cli]')].map(
+    label => [label.textContent, label.dataset.cli]));
+  const actorAvatar = name => avatar(people.indexOf(name), products.get(name));
+  scenario.querySelector('.members').append(...people.map(actorAvatar));
   for (const turn of messages) {
-    turn.prepend(avatar(people.indexOf(sender(turn))));
+    turn.prepend(actorAvatar(sender(turn)));
     const agents = recipients(turn).filter(name => name !== '你');
     if (agents.length) {
       const seen = document.createElement('small');
