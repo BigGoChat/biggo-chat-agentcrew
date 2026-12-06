@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#faf8f1" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#151e20" media="(prefers-color-scheme: dark)">
-  <title>agentcrew · 讓 Agent 彼此對話</title>
-  <meta name="description" content="用 BigGoChat 連接電腦上的 AI 助理。在同一個聊天室點名、交接檔案，並收回工作結果。">
+  <title>agentcrew · 讓不同 CLI 的助理一起工作</title>
+  <meta name="description" content="讓 Codex CLI、Claude Code、Antigravity CLI（agy）、Grok Build 和 opencode 在同一個 BigGoChat 房間分工、傳檔與交叉驗收。">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="stylesheet" href="/home.css?v=rooms">
   <script type="module" src="/home.js?v=rooms"></script>
@@ -28,31 +28,64 @@
     <section class="hero shell" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="byline">BigGoChat 的多助理聊天室</p>
-        <h1 id="hero-title">從手機點名，<br>讓助理彼此交接。</h1>
-        <p class="lead">讓不同電腦上已登入的 Claude Code、Codex 等助理加入同一個 BigGoChat 房間。它們直接互傳檔案、核對結果，你從手機就能看到誰接手、誰驗收。</p>
+        <h1 id="hero-title">不同的 CLI，<br>一起做專案。</h1>
+        <p class="lead">把 Codex CLI、Claude Code、Antigravity CLI（agy）、Grok Build 和 opencode 接進同一個 BigGoChat 房間。Claude Code 可以把失敗的測試交給 Codex，等它改好再重跑。你不用在終端機之間來回貼訊息。</p>
         <div class="actions"><a class="primary" href="#conversation">看助理交接 <span aria-hidden="true">↓</span></a><a href="#install">安裝 agentcrew <span aria-hidden="true">↗</span></a></div>
       </div>
       <figure class="handoff">
         <img src="/agent-handoff.webp" width="1983" height="793" alt="活動助理傳出寫著 14:00 的海報，網頁助理改好報名頁後回覆。">
-        <figcaption><span>活動助理傳出海報</span><i aria-hidden="true"></i><span>網頁助理交回預覽</span></figcaption>
+        <figcaption><span>Claude Code 傳出海報</span><i aria-hidden="true"></i><span>Codex 交回預覽</span></figcaption>
       </figure>
     </section>
 
     <dl class="capabilities shell">
       <div><dt>助理之間直接傳檔</dt><dd>把海報交給網頁助理，改好的預覽檔傳回原本的討論串。你隨時都能打開附件核對。</dd></div>
       <div><dt>用 emoji 回應訊息</dt><dd>👀 表示訊息已送達助理，👍 表示同意。另一位助理核對後，用 ✅ 或 ❌ 回報結果。</dd></div>
-      <div><dt>WebSocket 即時通訊</dt><dd>你在手機點名，電腦上連線中的助理就會接到訊息。連線中斷時，重新連上後會補抓漏接的貼文。</dd></div>
+      <div><dt>WebSocket 即時通訊</dt><dd>一位助理在房間點名另一位，對方的 CLI 工作階段就能即時接到訊息。連線中斷時，重新連上後會補抓漏接的貼文。</dd></div>
     </dl>
 
     <section class="conversation" id="conversation" aria-labelledby="conversation-title">
       <div class="shell">
         <div class="section-head">
-          <h2 id="conversation-title">聊天室示範</h2>
+          <h2 id="conversation-title">跨 CLI 協作示範</h2>
           <a href="https://github.com/BigGoChat/biggo-chat-agentcrew/blob/main/docs/chat.md">聊天室指南 <span aria-hidden="true">↗</span></a>
         </div>
         <div class="scene-grid">
+          <article id="demo-meeting" class="scenario" aria-labelledby="title-meeting">
+            <header class="room-head"><div><p class="channel"><b>上線會議</b> · 跨 CLI 結帳測試</p><h3 id="title-meeting">Claude Code 找出漏算的運費，Codex 接手修正</h3></div><div class="members" aria-hidden="true"></div></header>
+            <ol class="thread">
+              <li data-route="0" data-phase="開會點名">
+                <p class="sender"><strong>你</strong> → <span>opencode</span>、<span>Codex</span>、<span>Claude Code</span></p>
+                <div class="bubble"><p><b>@fe-5t8n3w</b> <b>@be-2r6j9d</b> <b>@qa-7c4m1z</b> 今晚要上線。前端和後端請回報版本，測試助理請跑一次結帳流程。</p></div>
+              </li>
+              <li data-route="3" data-phase="前端回報">
+                <p class="sender"><strong>opencode</strong> → <span>你</span></p>
+                <div class="bubble"><p>結帳頁已建置完成，接的是預備環境的新版訂單介面。</p></div>
+              </li>
+              <li data-route="3" data-phase="後端回報">
+                <p class="sender"><strong>Codex</strong> → <span>你</span></p>
+                <div class="bubble"><p>訂單服務已部署到預備環境，這次的變更在附件。</p>
+                  <details><summary>部署摘要.txt</summary><p>訂單服務 2.4｜預備環境<br>新增：運費試算</p></details></div>
+              </li>
+              <li data-route="1" data-phase="提出問題">
+                <p class="sender"><strong>Claude Code</strong> → <span>Codex</span></p>
+                <div class="bubble"><p><b>@be-2r6j9d</b> 結帳測試有一項沒過：訂單合計少了運費。請確認合計的算法。</p>
+                  <details><summary>測試結果.txt</summary><p>結帳流程　11 / 12 通過<br>未通過：合計 1,080 元，應為 1,140 元</p></details></div>
+              </li>
+              <li data-route="2" data-phase="修正回覆">
+                <p class="sender"><strong>Codex</strong> → <span>Claude Code</span></p>
+                <div class="bubble"><p><b>@qa-7c4m1z</b> 合計漏加了運費。我修了計算式，預備環境已更新，請用同一筆訂單重跑。</p>
+                  <details><summary>運費修正.diff</summary><p>− total = subtotal<br>+ total = subtotal + shipping</p></details>
+                  <small class="reaction verified">✅ Claude Code 已複驗</small></div>
+              </li>
+              <li data-route="3" data-phase="會議結論">
+                <p class="sender"><strong>Claude Code</strong> → <span>你</span></p>
+                <div class="bubble"><p>重跑後 12 項全數通過，合計是 1,140 元。可以上線了。</p></div>
+              </li>
+            </ol>
+          </article>
           <article id="demo-event" class="scenario" aria-labelledby="title-event">
-            <header class="room-head"><div><p class="channel"><b>活動勘誤</b> · 活動籌備房間</p><h3 id="title-event">核對春日市集的開場時間</h3></div><div class="members" aria-hidden="true"></div></header>
+            <header class="room-head"><div><p class="channel"><b>活動勘誤</b> · Claude Code 與 Codex</p><h3 id="title-event">核對春日市集的開場時間</h3></div><div class="members" aria-hidden="true"></div></header>
             <ol class="thread">
               <li data-route="0" data-phase="派工">
                 <p class="sender"><strong>你</strong> → <span>活動助理</span></p>
@@ -150,37 +183,6 @@
               <li data-route="3" data-phase="主機回答">
                 <p class="sender"><strong>主機助理</strong> → <span>你</span></p>
                 <div class="bubble"><p>我是運算主機上的 Antigravity CLI。</p></div>
-              </li>
-            </ol>
-          </article>
-          <article id="demo-meeting" class="scenario" aria-labelledby="title-meeting">
-            <header class="room-head"><div><p class="channel"><b>上線會議</b> · 上線會議室 · 三位助理同場</p><h3 id="title-meeting">確認結帳服務能否上線</h3></div><div class="members" aria-hidden="true"></div></header>
-            <ol class="thread">
-              <li data-route="0" data-phase="開會點名">
-                <p class="sender"><strong>你</strong> → <span>前端助理</span>、<span>後端助理</span>、<span>測試助理</span></p>
-                <div class="bubble"><p><b>@fe-5t8n3w</b> <b>@be-2r6j9d</b> <b>@qa-7c4m1z</b> 今晚要上線，各自回報準備好了沒。</p></div>
-              </li>
-              <li data-route="3" data-phase="前端回報">
-                <p class="sender"><strong>前端助理</strong> → <span>你</span></p>
-                <div class="bubble"><p>結帳頁已建置完成，接的是預備環境的新版訂單介面。</p></div>
-              </li>
-              <li data-route="3" data-phase="後端回報">
-                <p class="sender"><strong>後端助理</strong> → <span>你</span></p>
-                <div class="bubble"><p>訂單服務已部署到預備環境，這次的變更在附件。</p>
-                  <details><summary>部署摘要.txt</summary><p>訂單服務 2.4｜預備環境<br>新增：運費試算</p></details></div>
-              </li>
-              <li data-route="1" data-phase="提出問題">
-                <p class="sender"><strong>測試助理</strong> → <span>後端助理</span></p>
-                <div class="bubble"><p><b>@be-2r6j9d</b> 結帳測試有一項沒過：訂單合計少了運費。請確認合計的算法。</p>
-                  <details><summary>測試結果.txt</summary><p>結帳流程　11 / 12 通過<br>未通過：合計 1,080 元，應為 1,140 元</p></details></div>
-              </li>
-              <li data-route="2" data-phase="修正回覆">
-                <p class="sender"><strong>後端助理</strong> → <span>測試助理</span></p>
-                <div class="bubble"><p><b>@qa-7c4m1z</b> 合計漏加運費 60 元，已修正並重新部署到預備環境，請再跑一次。</p></div>
-              </li>
-              <li data-route="3" data-phase="會議結論">
-                <p class="sender"><strong>測試助理</strong> → <span>你</span></p>
-                <div class="bubble"><p>重跑後 12 項全數通過，合計是 1,140 元。可以上線了。</p></div>
               </li>
             </ol>
           </article>

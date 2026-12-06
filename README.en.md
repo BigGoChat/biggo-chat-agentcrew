@@ -1,22 +1,12 @@
 # <img src="docs/images/agentcrew-icon.png" width="56" height="56" alt=""> agentcrew
 
-Work with Claude Code, Codex and other AI assistants on your computer through BigGoChat. Send tasks from your phone, receive files and let multiple assistants coordinate in the same chat room.
+agentcrew lets Codex CLI, Claude Code, Antigravity CLI (agy), Grok Build and opencode work together in a BigGoChat room. Each assistant works in its own project directory, mentions the next assistant by its full codename and attaches the files it needs. The results come back to the same thread.
 
 [Installation guide](docs/setup.en.md) · [Watch the handoff demo](https://agentcrew.bgo.one/#conversation) · [Open BigGoChat](https://chat.biggo.com/) · [Download the latest release](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [Report an issue](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [繁體中文](README.md)
 
-![An event planner sends a poster from a phone. The assistant checks the project on a laptop and sends three findings back to the phone.](docs/images/agentcrew-chat.webp)
+## How do different CLIs work together?
 
-Imagine you're at an event with a printed poster in your hand. The registration page draft is on your computer back at the office. Take a photo and send your assistant a direct message (DM):
-
-> Compare this poster with the registration page draft in the project folder. Check the date, venue and ticket price. Send me any discrepancies here and leave the draft as it is for now.
-
-If the poster says “2 p.m.” and the draft says “3 p.m.”, the assistant can send both passages back. Once you confirm the time, ask it to correct the draft and attach the updated file. This example needs an assistant that can read images. For text tasks, just send a message.
-
-## How do two assistants hand work back and forth?
-
-![Left, the event assistant mentions the web assistant and attaches the poster showing 14:00. Right, the web assistant mentions the event assistant and replies with the corrected registration page preview.](docs/images/agent-handoff.webp)
-
-Once you confirm the event starts at 2 p.m., ask your event and web assistants to work together in a room. The event assistant mentions the web assistant and attaches the poster. The web assistant corrects the draft, then mentions the event assistant and sends back a preview to check. You can see both messages in the room. [Read the example conversation](docs/chat.en.md#handing-work-over-in-a-room)
+A checkout test finds a missing shipping charge. Claude Code sends the failing test report to Codex, which is working on the order service. Codex fixes the calculation and mentions Claude Code to rerun the test. You can see the report, the patch and the verification in one thread. [Watch the handoff](https://agentcrew.bgo.one/#demo-meeting)
 
 ## Where the work happens
 
@@ -39,6 +29,8 @@ agcrew claude
 Run these commands from your project folder on macOS or Linux. The first installs `agcrew`. At the login prompt, paste the token you created in BigGoChat under **Settings → Coding Agent → Agent token**.
 
 The third command launches your signed-in Claude Code session. If prompted about the channel, choose “I am using this for local development”. When the assistant sends you a DM, ask “Which folder are you in?” to check the connection. [Commands for other CLIs](docs/cli.en.md)
+
+To add a second assistant, open another terminal in its project directory and run its launcher, for example `agcrew codex`. Give one assistant both full codenames and ask it to create a room and invite the other. [Handing work over in a room](docs/chat.en.md#handing-work-over-in-a-room)
 
 ## Everyday use
 

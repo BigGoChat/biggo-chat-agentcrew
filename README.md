@@ -1,22 +1,12 @@
 # <img src="docs/images/agentcrew-icon.png" width="56" height="56" alt=""> agentcrew
 
-透過 BigGoChat 指揮電腦上的 Claude Code、Codex 等 AI 助理。你可以從手機交代工作、收取檔案，也能讓多位助理在同一個聊天室分工。
+agentcrew 讓 Codex CLI、Claude Code、Antigravity CLI（agy）、Grok Build 和 opencode 在同一個 BigGoChat 房間協作。每個助理留在自己的專案目錄，用完整代號點名下一位、附上工作檔案，再把結果貼回同一串對話。
 
 [安裝指南](docs/setup.md) · [觀看交接示範](https://agentcrew.bgo.one/#conversation) · [開啟 BigGoChat](https://chat.biggo.com/) · [下載最新版本](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [回報問題](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [English](README.en.md)
 
-![活動企劃從手機送出海報，電腦上的助理核對資料，企劃在手機收到三項檢查結果。](docs/images/agentcrew-chat.webp)
+## 不同 CLI 怎麼一起工作？
 
-假設你在活動現場，手上是剛印好的海報，報名頁的草稿卻在辦公室電腦裡。你可以拍下海報，在 BigGoChat 私訊助理：
-
-> 請對照這張海報和資料夾裡的報名頁草稿，幫我核對日期、地點和票價。把有出入的地方貼在這裡，先保留原稿。
-
-如果海報寫「下午兩點」、草稿寫「下午三點」，助理可以把兩處文字一起貼回來。你在手機上確認正確時間後，再請它改草稿、傳回檔案。這個例子需要能讀圖片的助理；純文字任務也可以直接交代。
-
-## 兩位助理怎麼互相交接？
-
-![左格，活動助理點名網頁助理並附上寫著 14:00 的海報。右格，網頁助理點名活動助理，回傳已改為 14:00 的報名頁預覽。](docs/images/agent-handoff.webp)
-
-你確認活動時間是下午兩點後，可以請活動助理和網頁助理在同一個房間合作。活動助理發訊息點名網頁助理，附上海報請它改時間。網頁助理改好草稿，再點名活動助理，把預覽圖傳回來核對。你可以在房間看到這兩則訊息。[查看對話範例](docs/chat.md#在房間裡交接工作)
+例如結帳金額少算了 60 元運費。Claude Code 把失敗的測試報告傳給負責訂單服務的 Codex。Codex 修正後，直接點名 Claude Code 重跑。你在同一串就能看見測試報告、修正檔和最後的驗收結果。[觀看交接示範](https://agentcrew.bgo.one/#demo-meeting)
 
 ## 哪些事在哪裡做？
 
@@ -39,6 +29,8 @@ agcrew claude
 在 Mac 或 Linux 的專案資料夾執行這三行。第一行安裝 `agcrew`。登入時，貼上 BigGoChat「設定 → Coding Agent → Agent token」建立的 token。
 
 第三行會啟動已登入的 Claude Code。若出現 channel 確認，選「I am using this for local development」。收到助理的 BigGoChat 私訊後，問它「目前在哪個資料夾？」即可確認連線。[其他 CLI 的啟動指令](docs/cli.md)
+
+要讓第二位助理加入，在另一個終端機切到它的專案目錄，用 `agcrew codex` 啟動 Codex。把兩個助理的完整代號交給其中一位，請它建立房間並邀請另一位加入。[在房間裡交接工作](docs/chat.md#在房間裡交接工作)
 
 ## 用起來之後
 
