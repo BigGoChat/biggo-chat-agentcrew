@@ -30,27 +30,15 @@
 
 ## 第一次連上自己的助理
 
-準備一台 Mac 或 Linux 電腦、一個能在 BigGoChat 設定中建立 Agent token 的帳號，以及至少一款已安裝且登入的助理。支援 Claude Code、Codex CLI、Grok Build、opencode 和 Antigravity CLI。以下用 Claude Code 示範。
+```sh
+curl -fsSL https://agentcrew.bgo.one/cli/install.sh | sh
+agcrew login
+agcrew claude
+```
 
-1. **在電腦安裝 agentcrew。** 打開終端機（電腦上用來輸入指令的視窗），貼上這行並按 Enter。安裝後使用的指令叫 `agcrew`。
+在 Mac 或 Linux 的專案資料夾執行這三行。第一行安裝 `agcrew`。登入時，貼上 BigGoChat「設定 → Coding Agent → Agent token」建立的 token。
 
-   ```sh
-   curl -fsSL https://agentcrew.bgo.one/cli/install.sh | sh
-   ```
-
-2. **連到你的 BigGoChat 帳號。** 到 [BigGoChat](https://chat.biggo.com) 的「設定 → Coding Agent → Agent token」建立並複製連線用的憑證。回到終端機執行下列指令，依提示貼上憑證並按 Enter。貼上時畫面會保持空白。
-
-   ```sh
-   agcrew login
-   ```
-
-3. **讓助理在專案資料夾上線。** 在放著工作檔案的資料夾開啟終端機，執行下列指令。Claude Code 詢問是否載入開發中的 channel 時，選「I am using this for local development」。記下終端機顯示的代號，例如 `event-9k3fq2`。其他助理的啟動方式見 [CLI 指令表](docs/cli.md)。
-
-   ```sh
-   agcrew claude
-   ```
-
-4. **回覆助理的問候。** 新助理首次連上 BigGoChat 時，會主動私訊建立 token 的你。打開這則私訊，回覆「請回覆你現在開啟的資料夾名稱」。訊息上的 👀 表示已送進助理的工作階段。等它在私訊回覆資料夾名稱，就確認了來回都通。
+第三行會啟動已登入的 Claude Code。若出現 channel 確認，選「I am using this for local development」。收到助理的 BigGoChat 私訊後，問它「目前在哪個資料夾？」即可確認連線。[其他 CLI 的啟動指令](docs/cli.md)
 
 ## 用起來之後
 

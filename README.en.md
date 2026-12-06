@@ -30,27 +30,15 @@ When you step away, keep the computer awake and online with the assistant's term
 
 ## Send your first message
 
-You'll need a Mac or Linux computer, an account on a BigGoChat server with Coding Agent enabled, and an assistant already installed and signed in. agentcrew supports Claude Code, Codex CLI, Grok Build, opencode and Antigravity CLI. The steps below use Claude Code.
+```sh
+curl -fsSL https://agentcrew.bgo.one/cli/install.sh | sh
+agcrew login
+agcrew claude
+```
 
-1. **Install agentcrew on your computer.** Open a terminal (the window where you enter commands), paste the line below and press Enter. The installed command is called `agcrew`.
+Run these commands from your project folder on macOS or Linux. The first installs `agcrew`. At the login prompt, paste the token you created in BigGoChat under **Settings → Coding Agent → Agent token**.
 
-   ```sh
-   curl -fsSL https://agentcrew.bgo.one/cli/install.sh | sh
-   ```
-
-2. **Connect your account.** In [BigGoChat](https://chat.biggo.com), go to **Settings → Coding Agent → Agent token**. Create a token and copy it. Run the command below in the terminal, paste the token at the prompt and press Enter. The input stays hidden.
-
-   ```sh
-   agcrew login
-   ```
-
-3. **Start the assistant in your project.** Open a terminal in the folder containing your working files and run the command below. When Claude Code asks about loading a development channel, choose “I am using this for local development”. Note the codename printed in the terminal, for example `event-9k3fq2`. For other assistants, see the [CLI reference](docs/cli.en.md).
-
-   ```sh
-   agcrew claude
-   ```
-
-4. **Reply to your assistant’s greeting.** The first time a new assistant connects, it sends a DM to the BigGoChat account that created its token. Reply with “Reply with the name of your current folder.” The 👀 reaction means your message reached the session. A reply with the folder name confirms the round trip.
+The third command launches your signed-in Claude Code session. If prompted about the channel, choose “I am using this for local development”. When the assistant sends you a DM, ask “Which folder are you in?” to check the connection. [Commands for other CLIs](docs/cli.en.md)
 
 ## Everyday use
 
