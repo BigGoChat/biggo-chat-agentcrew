@@ -55,6 +55,10 @@ let scenario;
 let position = 0;
 let branch;
 
+const sender = turn => turn.querySelector('.sender strong').textContent;
+// A turn that names several agents lists each of them in its own span.
+const recipients = turn => Array.from(turn.querySelectorAll('.sender span'), span => span.textContent);
+
 function visiblePath() {
   return Array.from(scenario.querySelectorAll('li')).filter(turn =>
     !turn.dataset.branch || turn.dataset.branch === branch);
@@ -63,34 +67,35 @@ function visiblePath() {
 // Place the start and end of each arrow at the centre of its participant's lane.
 function buildSequence() {
   const turns = visiblePath();
-  const people = [...new Set(turns.flatMap(turn => [
-    turn.querySelector('.sender strong').textContent, turn.querySelector('.sender span').textContent,
-  ]))];
+  const people = [...new Set(turns.flatMap(turn => [sender(turn), ...recipients(turn)]))];
   laneHeads.replaceChildren();
   sequenceRows.replaceChildren();
   for (const name of people) {
     const head = document.createElement('span');
-    head.textContent = name;
+    // Four lanes are too narrow for the full names on a phone.
+    head.textContent = people.length > 3 ? name.replace(/助理$/, '') : name;
     laneHeads.append(head);
   }
   turns.forEach((turn, index) => {
-    const from = turn.querySelector('.sender strong').textContent;
-    const to = turn.querySelector('.sender span').textContent;
+    const from = sender(turn);
+    const to = recipients(turn);
     const start = people.indexOf(from);
-    const end = people.indexOf(to);
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.index = index;
-    button.setAttribute('aria-label', '第 ' + (index + 1) + ' 則，' + from + ' 給 ' + to + '，' + turn.dataset.phase);
+    button.setAttribute('aria-label', '第 ' + (index + 1) + ' 則，' + from + ' 給 ' + to.join('、') + '，' + turn.dataset.phase);
     const label = document.createElement('span');
     label.textContent = turn.dataset.phase;
     const track = document.createElement('span');
     track.className = 'track';
-    const arrow = document.createElement('i');
-    arrow.className = end < start ? 'backward' : 'forward';
-    arrow.style.left = (100 * (Math.min(start, end) + .5) / people.length) + '%';
-    arrow.style.width = (100 * Math.abs(end - start) / people.length) + '%';
-    track.append(arrow);
+    for (const name of to) {
+      const end = people.indexOf(name);
+      const arrow = document.createElement('i');
+      arrow.className = end < start ? 'backward' : 'forward';
+      arrow.style.left = (100 * (Math.min(start, end) + .5) / people.length) + '%';
+      arrow.style.width = (100 * Math.abs(end - start) / people.length) + '%';
+      track.append(arrow);
+    }
     button.append(label, track);
     sequenceRows.append(button);
   });
@@ -106,8 +111,8 @@ function showTurn() {
     if (turn.hidden) turn.querySelector('details')?.removeAttribute('open');
   }
   const route = Number(current.dataset.route);
-  const from = current.querySelector('.sender strong').textContent;
-  const to = current.querySelector('.sender span').textContent;
+  const from = sender(current);
+  const to = recipients(current).join('、');
   const reverse = route >= 2;
   document.querySelector('#left-role').textContent = reverse ? to : from;
   document.querySelector('#right-role').textContent = reverse ? from : to;
