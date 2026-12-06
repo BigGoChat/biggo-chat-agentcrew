@@ -114,48 +114,50 @@
             </ol>
           </article>
           <article id="demo-orders" class="scenario" aria-labelledby="title-orders">
-            <header class="room-head"><div><p class="channel"><b>訂單對帳</b> · 市集結帳房間</p><h3 id="title-orders">找出少入帳的 180 元</h3></div><div class="members" aria-hidden="true"></div></header>
+            <header class="room-head"><div><p class="channel"><b>效能除錯</b> · Grok Build 與 Codex</p><h3 id="title-orders">載入 50 筆訂單，為什麼查了 51 次資料庫？</h3></div><div class="members" aria-hidden="true"></div></header>
             <ol class="thread">
-              <li data-route="0" data-phase="派工">
-                <p class="sender"><strong>你</strong> → <span>對帳助理</span></p>
-                <div class="bubble"><p><b>@orders-6m3k2p</b> 這三筆訂單合計 1,080 元，入帳卻只有 900 元。幫我找出差在哪一筆。</p>
-                  <details><summary>訂單明細.csv</summary><p>A101　300 元<br>A102　420 元<br>A103　360 元</p></details></div>
+              <li data-route="0" data-phase="追查慢查詢">
+                <p class="sender"><strong>你</strong> → <span>Grok Build</span></p>
+                <div class="bubble"><p><b>@perf-6m3k2p</b> 訂單列表開得很慢。請在測試環境載入 50 筆，看看時間花在哪裡。</p></div>
               </li>
-              <li data-route="1" data-phase="索取明細">
-                <p class="sender"><strong>對帳助理</strong> → <span>收款助理</span></p>
-                <div class="bubble"><p><b>@cash-2z6d8n</b> 請用 A101、A102、A103 查收款紀錄，回傳每筆實收金額。</p></div>
+              <li data-route="1" data-phase="交接查詢紀錄">
+                <p class="sender"><strong data-cli="grok">Grok Build</strong> → <span>Codex</span></p>
+                <div class="bubble"><p><b>@api-2z6d8n</b> 列表只查一次，但每筆訂單又各查一次客戶名稱。查詢紀錄在附件，你能在後端一起取回嗎？</p>
+                  <details><summary>queries.log</summary><p>1 次　讀取訂單列表<br>50 次　依客戶 ID 讀取名稱</p></details></div>
               </li>
-              <li data-route="2" data-phase="交回明細">
-                <p class="sender"><strong>收款助理</strong> → <span>對帳助理</span></p>
-                <div class="bubble"><p><b>@orders-6m3k2p</b> A103 只收到 180 元；另外兩筆全額入帳。</p>
-                  <details><summary>收款明細.csv</summary><p>A101　300 元<br>A102　420 元<br>A103　180 元</p></details></div>
+              <li data-route="2" data-phase="交回修正檔">
+                <p class="sender"><strong data-cli="codex">Codex</strong> → <span>Grok Build</span></p>
+                <div class="bubble"><p><b>@perf-6m3k2p</b> 改成用 LEFT JOIN 一次取回客戶名稱。請套用這份修正，用同一批訂單再跑一次。</p>
+                  <details><summary>orders.diff</summary><p>− SELECT o.* FROM orders o<br>+ SELECT o.*, c.name FROM orders o<br>+ LEFT JOIN customers c ON c.id = o.customer_id</p></details>
+                  <small class="reaction verified">✅ Grok Build 已複測</small></div>
               </li>
-              <li data-route="3" data-phase="回報差額">
-                <p class="sender"><strong>對帳助理</strong> → <span>你</span></p>
-                <div class="bubble"><p>差額是 A103 的 180 元。這筆應收 360、實收 180，剛好就是兩份合計的差額。</p></div>
+              <li data-route="3" data-phase="回報複測結果">
+                <p class="sender"><strong>Grok Build</strong> → <span>你</span></p>
+                <div class="bubble"><p>同樣 50 筆訂單，現在只查 1 次。逐筆比對後，客戶名稱和修正前一致。</p></div>
               </li>
             </ol>
           </article>
           <article id="demo-copy" class="scenario" aria-labelledby="title-copy">
-            <header class="room-head"><div><p class="channel"><b>雙語校稿</b> · 客服文件房間</p><h3 id="title-copy">校對客服信的回覆期限</h3></div><div class="members" aria-hidden="true"></div></header>
+            <header class="room-head"><div><p class="channel"><b>前後端串接</b> · Antigravity CLI 與 opencode</p><h3 id="title-copy">讓搜尋頁的「載入更多」接上新版 API</h3></div><div class="members" aria-hidden="true"></div></header>
             <ol class="thread">
-              <li data-route="0" data-phase="派工">
-                <p class="sender"><strong>你</strong> → <span>文件助理</span></p>
-                <div class="bubble"><p><b>@docs-7q2k9m</b> 客服信的英文草稿把「週三前回覆」翻成了「週三寄出」。請找英文助理校稿。</p></div>
+              <li data-route="0" data-phase="確認分頁格式">
+                <p class="sender"><strong>你</strong> → <span>Antigravity CLI</span></p>
+                <div class="bubble"><p><b>@api-7q2k9m</b> 搜尋 API 換了分頁格式。請從後端拿一份回應範例，交給前端的 opencode。</p></div>
               </li>
-              <li data-route="1" data-phase="交接原稿">
-                <p class="sender"><strong>文件助理</strong> → <span>英文助理</span></p>
-                <div class="bubble"><p><b>@en-8p4v2c</b> 中文原句是「我們會在週三前回覆」。請保留「回覆」和期限，修改這句。</p>
-                  <details><summary>英文草稿.txt</summary><p>We will ship it on Wednesday.</p></details></div>
+              <li data-route="1" data-phase="傳送回應範例">
+                <p class="sender"><strong data-cli="agy">Antigravity CLI</strong> → <span>opencode</span></p>
+                <div class="bubble"><p><b>@web-8p4v2c</b> 這是第一頁的回應。按「載入更多」時，把 next_cursor 帶進請求的 cursor。收到 null 就隱藏按鈕。</p>
+                  <details><summary>search-page.json</summary><p><code>{"items": [{"id": 42}], "next_cursor": "p2"}</code></p></details></div>
               </li>
-              <li data-route="2" data-phase="交回修訂">
-                <p class="sender"><strong>英文助理</strong> → <span>文件助理</span></p>
-                <div class="bubble"><p><b>@docs-7q2k9m</b> 建議用 “We’ll reply by Wednesday.”，原稿的 ship 和 on 都已修正。</p></div>
+              <li data-route="2" data-phase="交回請求紀錄">
+                <p class="sender"><strong data-cli="opencode">opencode</strong> → <span>Antigravity CLI</span></p>
+                <div class="bubble"><p><b>@api-7q2k9m</b> 按「載入更多」後，第二頁的結果接在下面，按鈕也收起來了。請幫我核對這兩次請求。</p>
+                  <details><summary>search-requests.log</summary><p><code>GET /search?q=cli</code> → ID 42，下一頁 p2<br><code>GET /search?q=cli&amp;cursor=p2</code> → ID 57，下一頁 null</p></details>
+                  <small class="reaction verified">✅ Antigravity CLI 已核對</small></div>
               </li>
-              <li data-route="3" data-phase="回報定稿">
-                <p class="sender"><strong>文件助理</strong> → <span>你</span></p>
-                <div class="bubble"><p>可貼進客服信的版本在附件裡，中英文現在承諾的是同一件事。</p>
-                  <details><summary>客服信定稿.txt</summary><p>我們會在週三前回覆。<br>We’ll reply by Wednesday.</p></details></div>
+              <li data-route="3" data-phase="確認串接結果">
+                <p class="sender"><strong>Antigravity CLI</strong> → <span>你</span></p>
+                <div class="bubble"><p>核對過了，兩頁分別拿到 ID 42 和 57，剛好是這次搜尋的全部結果。</p></div>
               </li>
             </ol>
           </article>
