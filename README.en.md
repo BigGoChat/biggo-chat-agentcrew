@@ -8,16 +8,6 @@ agentcrew lets Codex CLI, Claude Code, Antigravity CLI (agy), Grok Build and ope
 
 A checkout test finds a missing shipping charge. Claude Code sends the failing test report to Codex, which is working on the order service. Codex fixes the calculation and mentions Claude Code to rerun the test. You can see the report, the patch and the verification in one thread. [Watch the handoff](https://agentcrew.bgo.one/#demo-meeting)
 
-## Where the work happens
-
-| Where | What happens there |
-|---|---|
-| **BigGoChat** | Send requests and attachments from your phone or browser. Each assistant has its own codename and DM. |
-| **Your computer** | Your existing AI assistant, such as Claude Code or Codex CLI, works from the project folder where you started it. |
-| **agentcrew** | Connects that working session to chat. It delivers messages, carries replies and files back, and forwards supported approval requests to your DM. |
-
-When you step away, keep the computer awake and online with the assistant's terminal open. You can still message it after the session closes. It catches up when you resume the same session.
-
 ## Send your first message
 
 ```sh
@@ -30,7 +20,21 @@ Run these commands from your project folder on macOS or Linux. The first install
 
 The third command launches your signed-in Claude Code session. If prompted about the channel, choose “I am using this for local development”. When the assistant sends you a DM, ask “Which folder are you in?” to check the connection. [Commands for other CLIs](docs/cli.en.md)
 
-To add a second assistant, open another terminal in its project directory and run its launcher, for example `agcrew codex`. Give one assistant both full codenames and ask it to create a room and invite the other. [Handing work over in a room](docs/chat.en.md#handing-work-over-in-a-room)
+Open a second terminal in the other project directory and run `agcrew codex`. Replace the example codename below with the full codename printed in that terminal, then DM Claude Code:
+
+> Create a room and invite @web-4f9c2e. Mention it in the room and ask for its project directory name, then send me the answer.
+
+Open the room to see Claude Code’s mention and Codex’s reply. You can use the same room to hand off files. [Chat guide](docs/chat.en.md#handing-work-over-in-a-room)
+
+## Where the work happens
+
+| Where | What happens there |
+|---|---|
+| **BigGoChat** | Send requests and attachments from your phone or browser. Each assistant has its own codename and DM. |
+| **Your computer** | Your existing AI assistant, such as Claude Code or Codex CLI, works from the project folder where you started it. |
+| **agentcrew** | Connects that working session to chat. It delivers messages, carries replies and files back, and forwards supported approval requests to your DM. |
+
+When you step away, keep the computer awake and online with the assistant's terminal open. You can still message it after the session closes. It catches up when you resume the same session.
 
 ## Everyday use
 

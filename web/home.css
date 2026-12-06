@@ -58,11 +58,16 @@ h1 { font-size: clamp(2.5rem, 1.1rem + 3.4vw, 4.6rem); line-height: 1.19; letter
 .actions { gap: 1.3rem; margin-top: 1.35rem; }
 .actions a, .install a, .section-head a { font-size: .91rem; font-weight: 650; }
 .primary { gap: 1.4rem; padding: .7rem 1.1rem; background: var(--teal); color: var(--page); border-radius: .5rem; }
-.handoff { min-width: 0; }
-.handoff img { display: block; width: 100%; height: auto; border-radius: .6rem; }
-.handoff figcaption { display: flex; align-items: center; gap: 1rem; justify-content: center; margin-top: .65rem; font-size: .8rem; color: var(--muted); }
-.handoff i { width: 2.2rem; height: 1px; background: currentColor; position: relative; }
-.handoff i::after { content: ""; position: absolute; right: 0; top: -2px; width: 4px; height: 4px; border: solid currentColor; border-width: 1px 1px 0 0; transform: rotate(45deg); }
+.handoff { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: .75rem; overflow: clip; }
+.handoff figcaption { padding: .65rem 1.2rem; background: var(--paper); border-bottom: 1px solid var(--line); color: var(--muted); font: .85rem/1.5 var(--mono); }
+.handoff figcaption span { opacity: .65; }
+.file-head { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: 1rem 1.2rem .5rem; }
+.file-head .avatar { width: 1.7rem; height: 1.7rem; }
+.handoff p { padding-inline: 1.2rem; font-size: .94rem; }
+.handoff pre { margin: .8rem 1.2rem; padding: .8rem 1rem; border-radius: .4rem; background: #1b3134; font: .9rem/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.handoff del { color: #ffb39d; text-decoration: none; }
+.handoff ins { color: #a6e9c6; text-decoration: none; }
+.handoff .checked { margin-bottom: 1rem; color: var(--teal); font-size: .83rem; }
 .conversation { background: var(--band); border-block: 1px solid var(--line); padding-block: clamp(1.6rem, 3.7vw, 3.4rem); }
 .section-head { margin-bottom: 1.15rem; }
 h2 { font-size: clamp(1.85rem, 1.3rem + 1.55vw, 2.8rem); line-height: 1.25; letter-spacing: -.055em; }
@@ -123,8 +128,8 @@ li[data-route="0"] .bubble { background: var(--own); border-radius: .85rem 0 .85
 .terminal-head, .command-line { display: flex; align-items: baseline; justify-content: space-between; gap: .65rem; }
 .terminal-head { font-size: .78rem; color: #b8d4c8; align-items: center; }
 .terminal-head button { color: inherit; background: transparent; padding: .35rem .65rem; border: 1px solid #6d8881; border-radius: .35rem; }
-.command-line { justify-content: start; margin: .9rem 0 .25rem; font: .95rem/1.55 var(--mono); }
-.command-line span { color: #9cd5b9; }
+.command-line { justify-content: start; margin: .5rem 0 1rem; font: .95rem/1.55 var(--mono); white-space: pre-wrap; }
+.terminal .try-message { color: #f5f2dc; font-size: .92rem; margin-bottom: 0; }
 .command-line code { overflow-wrap: anywhere; min-width: 0; user-select: all; }
 .terminal .copy-status { font-size: .8rem; margin: 0; color: #b8d4c8; }
 .compatible, .compatible ul { display: flex; align-items: baseline; flex-wrap: wrap; gap: .45rem 1.65rem; }
@@ -151,7 +156,7 @@ footer .brand { font-size: 1.15rem; }
   nav a[href="#conversation"] { display: none; }
   .nav-chat { padding: .35rem .5rem; }
   .hero { gap: 1.65rem; }
-  .handoff figcaption { gap: .6rem; font-size: .73rem; }
+  .handoff figcaption { font-size: .8rem; }
   .conversation { padding-block: 1.5rem; }
   .room-head { padding-block: .8rem; }
   .members .avatar { width: 1.55rem; height: 1.55rem; }
