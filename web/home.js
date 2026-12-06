@@ -1,5 +1,3 @@
-import { mountField } from './field.js';
-
 const command = document.querySelector('#install-command');
 const copyButton = document.querySelector('#copy-command');
 const copyStatus = document.querySelector('.copy-status');
@@ -23,208 +21,175 @@ copyButton.addEventListener('click', copyCommand);
 copyButton.hidden = false;
 
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
-let paused = preference.matches;
-let demoPaused = paused;
-const playing = () => !paused;
-const hero = mountField(document.querySelector('#hero-field'), false, playing);
-const room = mountField(document.querySelector('#room-field'), true, () => !demoPaused && !preference.matches);
-const motion = document.querySelector('.motion');
-function updateMotion() {
-  const action = paused ? '播放所有動畫' : '暫停所有動畫';
-  motion.title = action;
-  motion.setAttribute('aria-label', action);
-  motion.firstElementChild.textContent = paused ? '▷' : 'Ⅱ';
-  refreshPlayback();
-  hero.reset();
-  room.reset();
-}
-motion.addEventListener('click', () => {
-  paused = !paused;
-  demoPaused = paused;
-  updateMotion();
-});
-preference.addEventListener('change', event => {
-  paused = event.matches;
-  selectScenario();
-  updateMotion();
-});
-
-const scenarios = document.querySelector('.scenarios');
-const controls = document.querySelector('.demo-controls');
+const demo = document.querySelector('.room-demo');
+const task = document.querySelector('#task');
+const taskList = document.querySelector('.task-list');
 const playback = document.querySelector('#playback');
 const choices = document.querySelector('.approval-choices');
-const diagram = document.querySelector('.room-field');
-const status = document.querySelector('.turn-status');
 const sequence = document.querySelector('.sequence');
-const laneHeads = sequence.querySelector('.lane-heads');
-const sequenceRows = sequence.querySelector('.sequence-rows');
-let scenario;
-let position = 0;
-let branch;
-let inView = false;
-let turnTimer;
-
-const viewport = new IntersectionObserver(([entry]) => {
-  if (entry.target !== scenario.querySelector('.thread')) return;
-  inView = entry.intersectionRatio >= .4;
-  refreshPlayback();
-}, { threshold: .4 });
+const status = document.querySelector('.turn-status');
+const typing = document.createElement('li');
+const typingText = document.createElement('span');
+typing.className = 'typing';
+typing.setAttribute('aria-hidden', 'true');
+typing.append(document.createElement('i'), typingText);
 
 const sender = turn => turn.querySelector('.sender strong').textContent;
-// A turn that names several agents lists each of them in its own span.
-const recipients = turn => Array.from(turn.querySelectorAll('.sender span'), span => span.textContent);
+const recipients = turn => [...turn.querySelectorAll('.sender span')].map(span => span.textContent);
+let scenario, thread, turns;
+let position = 0;
+let paused = preference.matches;
+let inView = false;
+let timer;
 
-function visiblePath() {
-  return Array.from(scenario.querySelectorAll('li')).filter(turn =>
-    !turn.dataset.branch || turn.dataset.branch === branch);
+function avatar(index) {
+  const icon = document.createElement('span');
+  icon.className = 'avatar person-' + index;
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
 }
 
-// Place the start and end of each arrow at the centre of its participant's lane.
-function buildSequence() {
-  const turns = visiblePath();
-  const people = [...new Set(turns.flatMap(turn => [sender(turn), ...recipients(turn)]))];
-  laneHeads.replaceChildren();
-  sequenceRows.replaceChildren();
-  for (const name of people) {
-    const head = document.createElement('span');
-    // Four lanes are too narrow for the full names on a phone.
-    head.textContent = people.length > 3 ? name.replace(/助理$/, '') : name;
-    laneHeads.append(head);
+for (const option of task.options) {
+  const article = document.getElementById('demo-' + option.value);
+  const messages = [...article.querySelectorAll('li')];
+  const people = [...new Set(messages.flatMap(turn => [sender(turn), ...recipients(turn)]))];
+  article.querySelector('.members').append(...people.map((_, index) => avatar(index)));
+  for (const turn of messages) {
+    turn.prepend(avatar(people.indexOf(sender(turn))));
+    const agents = recipients(turn).filter(name => name !== '你');
+    if (agents.length) {
+      const seen = document.createElement('small');
+      seen.className = 'reaction';
+      seen.textContent = '👀 ' + agents.join('、') + '已收到';
+      const bubble = turn.querySelector('.bubble');
+      bubble.insertBefore(seen, bubble.querySelector('.verified'));
+    }
   }
-  turns.forEach((turn, index) => {
-    const from = sender(turn);
-    const to = recipients(turn);
-    const start = people.indexOf(from);
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.value = option.value;
+  const label = document.createElement('span');
+  const name = document.createElement('b');
+  const subject = document.createElement('small');
+  name.textContent = option.textContent;
+  subject.textContent = article.querySelector('h3').textContent;
+  label.append(name, subject);
+  button.append(label);
+  taskList.append(button);
+}
+
+function buildSequence(branch) {
+  turns = [...thread.querySelectorAll('li[data-phase]')].filter(turn =>
+    !turn.dataset.branch || turn.dataset.branch === branch);
+  sequence.replaceChildren(...turns.map((turn, index) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.dataset.index = index;
-    button.setAttribute('aria-label', '第 ' + (index + 1) + ' 則，' + from + ' 給 ' + to.join('、') + '，' + turn.dataset.phase);
-    const label = document.createElement('span');
-    label.textContent = turn.dataset.phase;
-    const track = document.createElement('span');
-    track.className = 'track';
-    for (const name of to) {
-      const end = people.indexOf(name);
-      const arrow = document.createElement('i');
-      arrow.className = end < start ? 'backward' : 'forward';
-      arrow.style.left = (100 * (Math.min(start, end) + .5) / people.length) + '%';
-      arrow.style.width = (100 * Math.abs(end - start) / people.length) + '%';
-      track.append(arrow);
-    }
-    button.append(label, track);
-    sequenceRows.append(button);
-  });
+    button.value = index;
+    button.title = '第 ' + (index + 1) + ' 則 · ' + turn.dataset.phase;
+    button.setAttribute('aria-label', button.title + '，' + sender(turn) + '給' + recipients(turn).join('、'));
+    return button;
+  }));
 }
 
 function refreshPlayback() {
-  clearTimeout(turnTimer);
-  const path = visiblePath();
-  const finished = position === path.length - 1;
-  if (finished) playback.textContent = '重新播放 ↺';
-  else playback.textContent = demoPaused ? '繼續播放' : '暫停播放';
-
-  if (demoPaused || finished || !inView || document.hidden) return;
-  const message = path[position].querySelector('.bubble > p').textContent;
-  const delay = Math.max(2600, 1000 + message.length * 75);
-  turnTimer = setTimeout(() => {
+  clearTimeout(timer);
+  const next = turns[position + 1];
+  playback.textContent = next ? (paused ? '繼續播放' : '暫停播放') : '重新播放';
+  typing.hidden = !next || paused || !inView || document.hidden;
+  if (typing.hidden) return;
+  typingText.textContent = sender(next) + '正在輸入…';
+  const message = turns[position].querySelector('.bubble > p').textContent;
+  timer = setTimeout(() => {
     position++;
     showTurn(true);
-  }, delay);
+  }, Math.max(2400, 800 + message.length * 68));
 }
 
 function showTurn(animate = false) {
-  const path = visiblePath();
-  const current = path[position];
-  const delivered = path.slice(0, position + 1);
-  for (const turn of scenario.querySelectorAll('li')) {
+  const current = turns[position];
+  const delivered = turns.slice(0, position + 1);
+  for (const turn of thread.querySelectorAll('li[data-phase]')) {
     turn.hidden = !delivered.includes(turn);
-    turn.classList.toggle('current', turn === current);
     if (turn.hidden) turn.querySelector('details')?.removeAttribute('open');
   }
-  const route = Number(current.dataset.route);
-  const from = sender(current);
-  const to = recipients(current).join('、');
-  const reverse = route >= 2;
-  document.querySelector('#left-role').textContent = reverse ? to : from;
-  document.querySelector('#right-role').textContent = reverse ? from : to;
-  document.querySelector('#direction').textContent = reverse ? '←' : '→';
-  diagram.dataset.stage = route;
-  room.setStage(route);
-
-  const deciding = scenario.id === 'demo-approval' && position === 1;
-  status.textContent = '第 ' + (position + 1) + ' 則 · ' + current.dataset.phase + '｜' + from + ' → ' + to;
+  for (const button of sequence.children) {
+    button.setAttribute('aria-current', Number(button.value) === position ? 'step' : 'false');
+  }
+  status.textContent = (position + 1) + ' / ' + turns.length;
   const choiceFocused = choices.contains(document.activeElement);
-  choices.hidden = !deciding;
-  if (!deciding && choiceFocused) playback.focus({preventScroll: true});
-  const thread = scenario.querySelector('.thread');
-  const reveal = animate && !demoPaused && !preference.matches;
-  thread.scrollTo({top: thread.scrollHeight, behavior: reveal ? 'smooth' : 'auto'});
-  if (reveal) {
-    current.animate([
-      {opacity: 0, transform: 'translateY(.5rem)'},
-      {opacity: 1, transform: 'translateY(0)'},
-    ], {duration: 320, easing: 'ease-out'});
-  }
-  for (const button of sequenceRows.children) {
-    button.setAttribute('aria-current', Number(button.dataset.index) === position ? 'step' : 'false');
-  }
+  choices.hidden = scenario.id !== 'demo-approval' || position !== 1;
+  if (choiceFocused && choices.hidden) playback.focus({preventScroll: true});
+  const verified = thread.querySelector('.verified');
+  if (verified) verified.hidden = position !== turns.length - 1;
   refreshPlayback();
+  const reveal = animate && !preference.matches;
+  thread.scrollTo({top: thread.scrollHeight, behavior: reveal ? 'smooth' : 'instant'});
+  if (reveal) {
+    current.animate([{opacity: 0, transform: 'translateY(.5rem)'}, {opacity: 1, transform: 'none'}],
+      {duration: 300, easing: 'ease-out'});
+  }
 }
 
-function selectScenario(replay = false) {
-  demoPaused = replay ? false : paused;
-  scenario = document.getElementById('demo-' + scenarios.querySelector(':checked').value);
-  for (const item of document.querySelectorAll('.scenario')) item.hidden = item !== scenario;
-  scenario.querySelectorAll('details[open]').forEach(detail => { detail.open = false; });
-  branch = 'yes';
-  // With reduced motion the complete transcript is immediately available.
-  position = preference.matches && demoPaused ? visiblePath().length - 1 : 0;
+const viewport = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (entry.target === thread) inView = entry.intersectionRatio >= .35;
+  }
+  refreshPlayback();
+}, {threshold: .35});
+
+function selectTask(replay = false) {
+  scenario = document.getElementById('demo-' + task.value);
+  for (const item of demo.querySelectorAll('.scenario')) item.hidden = item !== scenario;
+  for (const button of taskList.children) button.setAttribute('aria-pressed', button.value === task.value);
+  for (const detail of scenario.querySelectorAll('details[open]')) detail.open = false;
+  thread = scenario.querySelector('.thread');
+  thread.append(typing);
   inView = false;
   viewport.disconnect();
-  const thread = scenario.querySelector('.thread');
   viewport.observe(thread);
-  buildSequence();
+  buildSequence('yes');
+  paused = preference.matches && !replay;
+  position = paused ? turns.length - 1 : 0;
   showTurn();
   thread.scrollTop = 0;
 }
 
+taskList.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button || button.value === task.value) return;
+  task.value = button.value;
+  selectTask();
+});
+task.addEventListener('change', () => selectTask());
 playback.addEventListener('click', () => {
-  if (position === visiblePath().length - 1) {
-    selectScenario(true);
-  } else {
-    demoPaused = !demoPaused;
-  }
+  if (position === turns.length - 1) return selectTask(true);
+  paused = !paused;
   refreshPlayback();
-  room.reset();
+});
+sequence.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  paused = true;
+  position = Number(button.value);
+  showTurn();
 });
 choices.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
-  branch = button.value;
-  buildSequence();
+  buildSequence(button.value);
   position++;
   showTurn(true);
 });
-sequenceRows.addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  demoPaused = true;
-  position = Number(button.dataset.index);
-  showTurn();
-});
-document.querySelector('.room-log').addEventListener('toggle', event => {
-  if (event.target.matches('details[open]') && !demoPaused) {
-    demoPaused = true;
+demo.addEventListener('toggle', event => {
+  if (event.target.matches('details[open]')) {
+    paused = true;
     refreshPlayback();
-    room.reset();
   }
 }, true);
 document.addEventListener('visibilitychange', refreshPlayback);
-scenarios.addEventListener('change', () => selectScenario());
-document.querySelector('.room-demo').classList.add('interactive');
-selectScenario();
-updateMotion();
-motion.hidden = false;
-scenarios.hidden = false;
-controls.hidden = false;
-sequence.hidden = false;
+preference.addEventListener('change', () => selectTask());
+demo.classList.add('interactive');
+demo.querySelector('.rooms').hidden = false;
+demo.querySelector('.demo-controls').hidden = false;
+selectTask();

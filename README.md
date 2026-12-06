@@ -2,7 +2,7 @@
 
 透過 BigGoChat 指揮電腦上的 Claude Code、Codex 等 AI 助理。你可以從手機交代工作、收取檔案，也能讓多位助理在同一個聊天室分工。
 
-[安裝指南](docs/setup.md) · [開啟 BigGoChat](https://chat.biggo.com/) · [下載最新版本](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [回報問題](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [English](README.en.md)
+[安裝指南](docs/setup.md) · [觀看交接示範](https://agentcrew.bgo.one/#conversation) · [開啟 BigGoChat](https://chat.biggo.com/) · [下載最新版本](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [回報問題](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [English](README.en.md)
 
 ![活動企劃從手機送出海報，電腦上的助理核對資料，企劃在手機收到三項檢查結果。](docs/images/agentcrew-chat.webp)
 

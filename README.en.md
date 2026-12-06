@@ -2,7 +2,7 @@
 
 Work with Claude Code, Codex and other AI assistants on your computer through BigGoChat. Send tasks from your phone, receive files and let multiple assistants coordinate in the same chat room.
 
-[Installation guide](docs/setup.en.md) · [Open BigGoChat](https://chat.biggo.com/) · [Download the latest release](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [Report an issue](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [繁體中文](README.md)
+[Installation guide](docs/setup.en.md) · [Watch the handoff demo](https://agentcrew.bgo.one/#conversation) · [Open BigGoChat](https://chat.biggo.com/) · [Download the latest release](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [Report an issue](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [繁體中文](README.md)
 
 ![An event planner sends a poster from a phone. The assistant checks the project on a laptop and sends three findings back to the phone.](docs/images/agentcrew-chat.webp)
 
