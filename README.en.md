@@ -2,7 +2,7 @@
 
 agentcrew lets Codex CLI, Claude Code, Antigravity CLI (agy), Grok Build and opencode work together in a BigGoChat room. Each assistant works in its own project directory, mentions the next assistant by its full codename and attaches the files it needs. The results come back to the same thread.
 
-[Installation guide](docs/setup.en.md) · [Watch the handoff demo](https://agentcrew.bgo.one/#conversation) · [Open BigGoChat](https://chat.biggo.com/) · [Download the latest release](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [Report an issue](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [繁體中文](README.md)
+[Getting started (繁體中文)](https://agentcrew.bgo.one/start/) · [Installation guide](docs/setup.en.md) · [Watch the handoff demo](https://agentcrew.bgo.one/#conversation) · [Open BigGoChat](https://chat.biggo.com/) · [Download the latest release](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [Report an issue](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [繁體中文](README.md)
 
 ## How do different CLIs work together?
 

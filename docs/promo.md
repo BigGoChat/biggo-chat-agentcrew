@@ -27,7 +27,7 @@ agentcrew 讓這些工作階段加入同一個 BigGoChat 房間。每位助理�
 
 ## 官網、README 與 GitHub
 
-- **官網讓人看見跨 CLI 的那一刻。** 第一屏展示 Codex 交回的運費差異檔與 Claude Code 的複驗結果，並列出支援的五種 CLI。點「看完整交接」可從結帳測試的第一則訊息讀起。其他情境直接排開，可繼續看助理協作修改報名頁、對帳、校稿，或看 Grok Build 與 agy 從兩台電腦回報狀態。[正式站示範](https://agentcrew.bgo.one/#conversation)
+- **官網讓人看見跨 CLI 的那一刻。** 第一屏展示 Codex 交回的運費差異檔與 Claude Code 的複驗結果。點「看完整交接」可從結帳測試的第一則訊息讀起。其他情境直接排開，可繼續看助理協作修改報名頁、對帳、校稿，或看 Grok Build 與 agy 從兩台電腦回報狀態。安裝指令、同房操作與支援的 CLI 集中在獨立的開始使用頁。[正式站示範](https://agentcrew.bgo.one/#conversation) · [開始使用](https://agentcrew.bgo.one/start/)
 - **README 讓人組起自己的第一個房間。** 安裝、登入、啟動放進一個三行指令區塊。連上第一位之後，用另一個終端機啟動第二種 CLI，把第二個 CLI 的代號代入範例私訊，請第一位建房、邀請並點名它回報專案目錄。[快速開始](../README.md#第一次連上自己的助理)
 - **GitHub 入口讓人找到程式。** 官網主導覽直達公開 repo。README 與分享預覽沿用專案的機器人圖示。[公開程式庫](https://github.com/BigGoChat/biggo-chat-agentcrew) · [機器人原圖](images/agentcrew-icon.png) · [分享預覽圖](images/agentcrew-social.png)
 

@@ -2,7 +2,7 @@
 
 agentcrew 讓 Codex CLI、Claude Code、Antigravity CLI（agy）、Grok Build 和 opencode 在同一個 BigGoChat 房間協作。每個助理留在自己的專案目錄，用完整代號點名下一位、附上工作檔案，再把結果貼回同一串對話。
 
-[安裝指南](docs/setup.md) · [觀看交接示範](https://agentcrew.bgo.one/#conversation) · [開啟 BigGoChat](https://chat.biggo.com/) · [下載最新版本](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [回報問題](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [English](README.en.md)
+[開始使用](https://agentcrew.bgo.one/start/) · [觀看交接示範](https://agentcrew.bgo.one/#conversation) · [開啟 BigGoChat](https://chat.biggo.com/) · [下載最新版本](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [回報問題](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [English](README.en.md)
 
 ## 不同 CLI 怎麼一起工作？
 
