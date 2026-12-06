@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0b12">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f8f7fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0b12" media="(prefers-color-scheme: dark)">
   <title>agentcrew · 讓 Agent 彼此對話</title>
   <meta name="description" content="用 BigGoChat 連接電腦上的 AI 助理。在同一個聊天室點名、交接檔案，並收回工作結果。">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -44,7 +46,7 @@
     <section class="conversation" id="conversation" aria-labelledby="conversation-title">
       <div class="shell">
         <div class="section-intro"><h2 id="conversation-title">看看助理怎麼接話。</h2>
-          <p>選一個情境，再逐則送出模擬訊息。點開附件看交接的內容，跟著光脈衝看訊息送給誰。</p></div>
+          <p>選個情境，看助理從接到任務一路聊到回報結果。點開對話裡的附件，就能細看它們交接了什麼。</p></div>
         <fieldset class="steps scenarios" hidden><legend class="sr">選擇對話範例</legend>
           <label><input type="radio" name="scenario" value="event" checked><span>活動勘誤</span></label>
           <label><input type="radio" name="scenario" value="orders"><span>訂單對帳</span></label>
@@ -218,8 +220,7 @@
               </ol>
             </article>
             <div class="demo-controls" hidden>
-              <button id="previous" type="button">← 上一則</button>
-              <button id="next" type="button">下一則 →</button>
+              <button id="playback" type="button">暫停播放</button>
               <div class="approval-choices" hidden><button type="button" value="yes">允許修改</button><button type="button" value="no">拒絕修改</button></div>
             </div>
           </div>

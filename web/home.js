@@ -24,27 +24,34 @@ copyButton.hidden = false;
 
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
 let paused = preference.matches;
+let demoPaused = paused;
 const playing = () => !paused;
 const hero = mountField(document.querySelector('#hero-field'), false, playing);
-const room = mountField(document.querySelector('#room-field'), true, playing);
+const room = mountField(document.querySelector('#room-field'), true, () => !demoPaused && !preference.matches);
 const motion = document.querySelector('.motion');
 function updateMotion() {
   const action = paused ? '播放所有動畫' : '暫停所有動畫';
   motion.title = action;
   motion.setAttribute('aria-label', action);
   motion.firstElementChild.textContent = paused ? '▷' : 'Ⅱ';
+  refreshPlayback();
   hero.reset();
   room.reset();
 }
-motion.addEventListener('click', () => { paused = !paused; updateMotion(); });
-preference.addEventListener('change', event => { paused = event.matches; updateMotion(); });
-updateMotion();
-motion.hidden = false;
+motion.addEventListener('click', () => {
+  paused = !paused;
+  demoPaused = paused;
+  updateMotion();
+});
+preference.addEventListener('change', event => {
+  paused = event.matches;
+  selectScenario();
+  updateMotion();
+});
 
 const scenarios = document.querySelector('.scenarios');
 const controls = document.querySelector('.demo-controls');
-const previous = document.querySelector('#previous');
-const next = document.querySelector('#next');
+const playback = document.querySelector('#playback');
 const choices = document.querySelector('.approval-choices');
 const diagram = document.querySelector('.room-field');
 const status = document.querySelector('.turn-status');
@@ -54,6 +61,14 @@ const sequenceRows = sequence.querySelector('.sequence-rows');
 let scenario;
 let position = 0;
 let branch;
+let inView = false;
+let turnTimer;
+
+const viewport = new IntersectionObserver(([entry]) => {
+  if (entry.target !== scenario.querySelector('.thread')) return;
+  inView = entry.intersectionRatio >= .4;
+  refreshPlayback();
+}, { threshold: .4 });
 
 const sender = turn => turn.querySelector('.sender strong').textContent;
 // A turn that names several agents lists each of them in its own span.
@@ -101,7 +116,23 @@ function buildSequence() {
   });
 }
 
-function showTurn() {
+function refreshPlayback() {
+  clearTimeout(turnTimer);
+  const path = visiblePath();
+  const finished = position === path.length - 1;
+  if (finished) playback.textContent = '重新播放 ↺';
+  else playback.textContent = demoPaused ? '繼續播放' : '暫停播放';
+
+  if (demoPaused || finished || !inView || document.hidden) return;
+  const message = path[position].querySelector('.bubble > p').textContent;
+  const delay = Math.max(2600, 1000 + message.length * 75);
+  turnTimer = setTimeout(() => {
+    position++;
+    showTurn(true);
+  }, delay);
+}
+
+function showTurn(animate = false) {
   const path = visiblePath();
   const current = path[position];
   const delivered = path.slice(0, position + 1);
@@ -122,43 +153,49 @@ function showTurn() {
 
   const deciding = scenario.id === 'demo-approval' && position === 1;
   status.textContent = '第 ' + (position + 1) + ' 則 · ' + current.dataset.phase + '｜' + from + ' → ' + to;
-  previous.disabled = position === 0;
-  next.textContent = position === path.length - 1 ? '重新播放 ↺' : '下一則 →';
-  const focused = document.activeElement;
+  const choiceFocused = choices.contains(document.activeElement);
   choices.hidden = !deciding;
-  next.hidden = deciding;
-  if (deciding && focused === next) choices.querySelector('button').focus({preventScroll: true});
-  if (!deciding && choices.contains(focused)) next.focus({preventScroll: true});
+  if (!deciding && choiceFocused) playback.focus({preventScroll: true});
   const thread = scenario.querySelector('.thread');
-  thread.scrollTop = thread.scrollHeight;
+  const reveal = animate && !demoPaused && !preference.matches;
+  thread.scrollTo({top: thread.scrollHeight, behavior: reveal ? 'smooth' : 'auto'});
+  if (reveal) {
+    current.animate([
+      {opacity: 0, transform: 'translateY(.5rem)'},
+      {opacity: 1, transform: 'translateY(0)'},
+    ], {duration: 320, easing: 'ease-out'});
+  }
   for (const button of sequenceRows.children) {
     button.setAttribute('aria-current', Number(button.dataset.index) === position ? 'step' : 'false');
   }
+  refreshPlayback();
 }
 
-function selectScenario() {
+function selectScenario(replay = false) {
+  demoPaused = replay ? false : paused;
   scenario = document.getElementById('demo-' + scenarios.querySelector(':checked').value);
   for (const item of document.querySelectorAll('.scenario')) item.hidden = item !== scenario;
   scenario.querySelectorAll('details[open]').forEach(detail => { detail.open = false; });
-  branch = null;
-  position = 0;
+  branch = 'yes';
+  // With reduced motion the complete transcript is immediately available.
+  position = preference.matches && demoPaused ? visiblePath().length - 1 : 0;
+  inView = false;
+  viewport.disconnect();
+  const thread = scenario.querySelector('.thread');
+  viewport.observe(thread);
   buildSequence();
   showTurn();
+  thread.scrollTop = 0;
 }
 
-previous.addEventListener('click', () => {
-  position--;
-  if (branch && position <= 1) {
-    branch = null;
-    buildSequence();
+playback.addEventListener('click', () => {
+  if (position === visiblePath().length - 1) {
+    selectScenario(true);
+  } else {
+    demoPaused = !demoPaused;
   }
-  showTurn();
-  if (previous.disabled) next.focus({preventScroll: true});
-});
-next.addEventListener('click', () => {
-  if (position === visiblePath().length - 1) return selectScenario();
-  position++;
-  showTurn();
+  refreshPlayback();
+  room.reset();
 });
 choices.addEventListener('click', event => {
   const button = event.target.closest('button');
@@ -166,22 +203,28 @@ choices.addEventListener('click', event => {
   branch = button.value;
   buildSequence();
   position++;
-  showTurn();
+  showTurn(true);
 });
 sequenceRows.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
+  demoPaused = true;
   position = Number(button.dataset.index);
-  if (branch && position <= 1) {
-    branch = null;
-    buildSequence();
-    sequenceRows.children[position].focus({preventScroll: true});
-  }
   showTurn();
 });
-scenarios.addEventListener('change', selectScenario);
+document.querySelector('.room-log').addEventListener('toggle', event => {
+  if (event.target.matches('details[open]') && !demoPaused) {
+    demoPaused = true;
+    refreshPlayback();
+    room.reset();
+  }
+}, true);
+document.addEventListener('visibilitychange', refreshPlayback);
+scenarios.addEventListener('change', () => selectScenario());
 document.querySelector('.room-demo').classList.add('interactive');
 selectScenario();
+updateMotion();
+motion.hidden = false;
 scenarios.hidden = false;
 controls.hidden = false;
 sequence.hidden = false;
