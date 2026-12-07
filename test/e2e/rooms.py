@@ -384,6 +384,21 @@ text, err = c.tool("reply", to=d.name, text=f"私訊 {PRIVATE_LIMIT + 1}")
 check("then they are sent to a room, where the owner can see", err and "Article 4" in text and "create_room" in text, text)
 check("and the message is not delivered", drain(d, 3) == [])
 
+# A question asked in a room: the owner's pick is a post in the room, so it
+# has to name the agent to reach it, and it reaches nobody else.
+drain(c); drain(d)
+text, err = c.tool("ask_owner", channel_id=room, question="上限要調高嗎？", options=["調高", "維持"])
+qid = re.search(r"post_id=(\w+)", text).group(1) if not err else ""
+kept = qid and ((api("GET", f"/posts/{qid}").get("props") or {}).get("agentcrew") or {}).get("ask")
+if not kept:
+    print("   this server does not keep props.agentcrew.ask; the room button check is skipped:", text)
+else:
+    check("a question in a room names no agent and wakes none", "names no agent" in text and drain(d, 2) == [], text)
+    r = api("POST", f"/agentcrew/posts/{qid}/answer", {"selected": [1]})
+    n = c.note()
+    check("the owner's pick in a room names the agent that asked and reaches it", n and content(n).endswith(ADDRESSED + f"@{c.name} 維持") and meta(n).get("thread_id") == qid and meta(n).get("sender_role") == "owner", (r, n))
+    check("and reaches no other agent", drain(d, 2) == [])
+
 for x in (a, bb, c, d):
     x.close()
 print("\nfailed:", check.failed)

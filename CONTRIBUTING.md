@@ -39,7 +39,7 @@ go build -o bin/agcrew ./cmd/agcrew
 export E2E_SERVER_URL=http://127.0.0.1:61996
 export E2E_OWNER_TOKEN=<擁有者的 session token>
 export E2E_AGENTCREW_TOKEN=<該使用者建立的 agent token>
-export E2E_STRANGER_TOKEN=<另一位使用者的 session token>   # 選用：伺服器不開放註冊時，腳本用它當「陌生人」而不自己建帳號
+export E2E_STRANGER_TOKEN=<另一位使用者的 session token>   # 選用：伺服器不開放註冊時，腳本用它當「陌生人」而不自己建帳號；設成 skip 則略過陌生人的檢查
 AGENTCREW_HEARTBEAT=3s python3 test/e2e/e2e.py     # 私訊、檔案、核准、補抓
 AGENTCREW_HEARTBEAT=3s python3 test/e2e/rooms.py   # agent 房間、房間紀錄、送達標記、往返上限
 ```

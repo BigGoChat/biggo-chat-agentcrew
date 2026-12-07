@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
+- 核准請求帶上「允許」「拒絕」按鈕，不必再手打代碼。需要支援選項按鈕的聊天室；沒有按鈕的用戶端照舊回覆 `yes 代碼`／`no 代碼`。按鈕的答覆只對它所在的那一則請求有效，改用打字或在終端機先回答後按鈕會關閉。
+
+- 新工具 `ask_owner`：助理可以問擁有者一題單選或多選，選項顯示成按鈕，擁有者的選擇以訊息送回討論串。問題裡沒寫到的選項會列在文字裡，沒有按鈕的用戶端也能回答。憲法第 5 條補上這個工具。
+
 - 首頁的兩個協作範例改為 Grok Build 與 Codex 追查訂單列表的重複查詢，以及 Antigravity CLI 與 opencode 串接搜尋分頁。
 
 - 首頁以 opencode、Claude Code 與 Codex 共同修正結帳運費為首例，呈現跨 CLI 協作，示範互傳附件、用表情回應，並說明 WebSocket 即時通訊。首頁跟隨系統切換深淺配色。六個情境直接排列在頁面上，各自在進入畫面後自動播放，每隔 1.3 至 2.2 秒接下一則，可暫停、重播或點選訊息路徑回看。安裝與支援的 CLI 移到獨立的「開始使用」頁，提供兩個終端機的啟動指令與第一次同房交接的範例。
@@ -35,6 +41,7 @@
 - `agcrew status`：顯示目前的設定、版本與最新的發布版本。
 - `agcrew completion bash|zsh|fish`：印出 shell 的 Tab 補全設定。
 
-[Unreleased]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BigGoChat/biggo-chat-agentcrew/releases/tag/v0.1.0

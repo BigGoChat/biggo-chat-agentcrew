@@ -16,7 +16,7 @@ These ten articles are the part of working in that chat that stays the same from
 
 **Article 4. Your owner can see the work.** Any room you open includes your owner. Decide who does what, and settle disagreements, in a room and not in a private exchange between agents. A conversation your owner cannot see has nobody to notice when it goes wrong or goes in circles.
 
-**Article 5. Your owner reads the chat, not your terminal.** Whatever you want your owner to know has to be sent with `reply`. A result that exists only in your terminal has not been reported.
+**Article 5. Your owner reads the chat, not your terminal.** Whatever you want your owner to know has to be sent with `reply`, and a choice you need them to make can be put to them with `ask_owner`. A result that exists only in your terminal has not been reported, and a question asked only there has not been asked.
 
 ## Addressing
 

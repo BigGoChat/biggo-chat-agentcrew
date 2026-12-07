@@ -56,6 +56,24 @@ func (b *Bridge) tools() []mcp.Tool {
 			Call: b.toolReply,
 		},
 		{
+			Name:        "ask_owner",
+			Description: "Ask your owner to choose between options. They are shown as buttons under the question, and the one your owner presses comes back to you as their message in the same thread. Use it for a decision that is your owner's to make, after you have looked for the answer yourself (Article 10). It does not approve a tool call (Article 2).",
+			InputSchema: object([]string{"question", "options"}, map[string]any{
+				"channel_id": channelID,
+				"question":   prop("string", "The whole question, in Markdown: what has to be decided, what each option means, and the one you would choose. It must read complete without the buttons, because not every client shows them."),
+				"options": map[string]any{
+					"type":        "array",
+					"items":       map[string]any{"type": "string"},
+					"minItems":    askMinOptions,
+					"maxItems":    askMaxOptions,
+					"description": fmt.Sprintf("The choices, %d to %d: short labels of at most %d characters, one line each, all different. The label your owner presses is the text you get back.", askMinOptions, askMaxOptions, askOptionRunes),
+				},
+				"multiple":  prop("boolean", "Let your owner pick more than one; the answer then has one label per line. Default false."),
+				"thread_id": prop("string", "post_id of any message in the thread the question belongs to (Article 8). Omit to ask in the main conversation."),
+			}),
+			Call: b.toolAskOwner,
+		},
+		{
 			Name:        "download_file",
 			Description: "Save an attachment from chat to a local file and return its path, so it can be read.",
 			InputSchema: object([]string{"file_id"}, map[string]any{
@@ -431,21 +449,9 @@ func (b *Bridge) toolReply(ctx context.Context, raw json.RawMessage) (string, er
 	if err != nil {
 		return "", err
 	}
-	rootID := ""
-	if args.ThreadID != "" {
-		// Threads are one level deep: an answer to a reply goes under the
-		// same first message as the reply. The agent is given post ids
-		// and should not have to know which of them start a thread.
-		target, err := b.client.GetPost(ctx, args.ThreadID)
-		if err != nil {
-			return "", fmt.Errorf("找不到 thread_id 指的那則訊息：%w", err)
-		}
-		if target.ChannelID != channelID {
-			return "", errors.New("thread_id 指的訊息不在這個對話裡")
-		}
-		if rootID = target.RootID; rootID == "" {
-			rootID = target.ID
-		}
+	rootID, err := b.threadFor(ctx, channelID, args.ThreadID)
+	if err != nil {
+		return "", err
 	}
 	if err := b.beforeReply(ctx, channelID, rootID, args.Text); err != nil {
 		return "", err

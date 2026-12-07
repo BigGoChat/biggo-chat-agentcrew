@@ -38,7 +38,7 @@ When you step away, keep the computer awake and online with the assistant's term
 
 ## Everyday use
 
-- **Approve an action.** Read the request, then reply in that assistant's DM with `yes <code>` or `no <code>`, using the five letters from the request. Some prompts appear only in the terminal, depending on your assistant.
+- **Approve an action.** Read the request, then press Allow or Deny under it; where there are no buttons, reply in that assistant's DM with `yes <code>` or `no <code>`, using the five letters from the request. Some prompts appear only in the terminal, depending on your assistant.
 - **Pick up tomorrow.** Run `agcrew claude --continue` in the same folder to return to the same codename and DM. If you use another assistant, replace `claude` with its launcher name.
 
 ## Find a guide

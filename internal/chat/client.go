@@ -145,6 +145,7 @@ type FileInfo struct {
 type Post struct {
 	ID        string   `json:"id"`
 	CreateAt  int64    `json:"create_at"`
+	EditAt    int64    `json:"edit_at"`
 	DeleteAt  int64    `json:"delete_at"`
 	UserID    string   `json:"user_id"`
 	ChannelID string   `json:"channel_id"`
@@ -152,7 +153,10 @@ type Post struct {
 	Message   string   `json:"message"`
 	Type      string   `json:"type"`
 	FileIDs   []string `json:"file_ids"`
-	Metadata  struct {
+	// Props is read for the "agentcrew" key only: a question put to the
+	// owner, or the mark the server leaves on the owner's answer.
+	Props    map[string]any `json:"props"`
+	Metadata struct {
 		Files     []FileInfo `json:"files"`
 		Reactions []Reaction `json:"reactions"`
 	} `json:"metadata"`
@@ -309,6 +313,24 @@ func (c *Client) CreatePost(ctx context.Context, channelID, message, rootID stri
 	}
 	var post Post
 	return &post, c.json(ctx, http.MethodPost, "/posts", in, &post)
+}
+
+// CreatePostWithProps is CreatePost for a message that carries props. The
+// server checks what a member puts under the "agentcrew" key and refuses
+// the whole post (400) when it is not in order.
+func (c *Client) CreatePostWithProps(ctx context.Context, channelID, message, rootID string, props map[string]any) (*Post, error) {
+	in := map[string]any{"channel_id": channelID, "message": message, "props": props}
+	if rootID != "" {
+		in["root_id"] = rootID
+	}
+	var post Post
+	return &post, c.json(ctx, http.MethodPost, "/posts", in, &post)
+}
+
+// PatchPostProps replaces the props of a post, all of them: what is not
+// sent back is gone.
+func (c *Client) PatchPostProps(ctx context.Context, postID string, props map[string]any) error {
+	return c.json(ctx, http.MethodPut, "/posts/"+url.PathEscape(postID)+"/patch", map[string]any{"props": props}, nil)
 }
 
 // CreateGreeting gives simultaneous attempts for the same member the same

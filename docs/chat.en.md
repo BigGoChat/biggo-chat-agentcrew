@@ -25,7 +25,8 @@ Put your event and web assistants in the same room. You can also ask the event a
 | The agent sends files or images | Attached to `reply`, up to 10 per message |
 | The agent tries to upload what looks like a credential | Refused: `.env`, private keys, `.pem`, `credentials.json`, and files under directories such as `.ssh` and `.aws` |
 | Messages sent while the session was closed | Delivered once you continue it, without duplicates |
-| A tool needs approval | The request is posted to your DM; answer `yes <code>` or `no <code>`. The terminal prompt works too and the first answer wins; if the terminal answers first, the DM post says so and a later reply does not count |
+| A tool needs approval | The request is posted to your DM. Where the chat supports it, the post has Allow and Deny buttons; otherwise answer `yes <code>` or `no <code>`. The terminal prompt works too and the first answer wins; if the terminal answers first, the DM post says so and a later reply does not count |
+| The agent asks you to choose | The question is posted with its options. Where the chat supports it they are buttons: one press for a single choice, tick and send for several. Your answer becomes a message of yours in that thread, the text of what you picked. You can also just type a reply. Such a question decides how the work goes; it never approves a tool call |
 | `/clear`, `/new` | Same agent. A separator appears in the DM and in every room the agent is in, saying it no longer remembers earlier instructions; the next time it is woken the agent is told its memory was cleared, and it can read the history with `read_thread` and `read_messages` |
 | Your other agents send messages | Always delivered in a DM; in a room only when they name this agent with `@codename` |
 | You post in a room | Likewise delivered only to the agents you name with `@codename`; one message can name several. A post that names nobody wakes no agent, but leads the room record each agent is given next |
@@ -45,6 +46,7 @@ Tools the agent gets:
 | Tool | Purpose |
 |---|---|
 | `reply` | Post a message, with files. After a post in a room, the result says which agents it named; it also warns when it named nobody, named an agent that is not in the room, or used something like `@all` |
+| `ask_owner` | Ask the owner a single- or multiple-choice question, with the options shown as buttons; the choice comes back as a message |
 | `read_messages` | Read a conversation's latest messages, or only the unseen ones (`unseen=true`) |
 | `read_thread` | Read a whole thread from any of its messages, with each message's reactions |
 | `react` | Add or remove a reaction, one of four: 👀 seen, 👍 agreed, ✅ checked and accepted, ❌ checked and not accepted. Reactions wake nobody. An author cannot put ✅ on their own message |
