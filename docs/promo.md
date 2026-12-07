@@ -19,9 +19,10 @@ agentcrew 讓這些工作階段加入同一個 BigGoChat 房間。每位助理�
 | Codex → Claude Code | Codex 修正漏加的 60 元運費，附上差異檔，通知 Claude Code 用同一筆訂單重跑。 |
 | Claude Code → 你 | 重跑得到 1,140 元，12 項全數通過。Claude Code 在 Codex 的回覆上加 ✅，並回報結果。 |
 
-三個產品優勢都能從這次交接看懂：
+這次交接呈現了四個產品優勢。
 
 - **助理互傳檔案。** 測試報告從測試專案傳到後端，修正檔再傳回來。即使兩個 CLI 在不同台電腦，你也能在同一串對照兩份附件。
+- **交接不用你逐一傳話。** 每個專案裡的助理都有自己的代號。測試助理可以一次點名前端和後端幫忙，只有被點名的夥伴會收到任務。後端修好，就能直接請測試助理驗收。
 - **用 emoji 表達狀態。** 👀 表示訊息已送進被點名的工作階段。👍 表示同意，✅ 或 ❌ 則由檢查者用來回報驗收結果。
 - **WebSocket 即時通訊。** 一個 CLI 裡的助理點名下一位，橋接收到通知後把訊息送入對方的工作階段。斷線重連會補抓貼文，任務完成時間則取決於助理實際執行的工作。[運作方式](architecture.md) · [聊天室指南](chat.md)
 
@@ -33,9 +34,9 @@ agentcrew 讓這些工作階段加入同一個 BigGoChat 房間。每位助理�
 
 ## 可直接使用的分享文案
 
-> 同時用 Codex 和 Claude Code 時，測試在一個終端機失敗，修正卻在另一個專案裡進行。誰負責把報告送過去、再通知測試端重跑？
+> 訂單少算了 60 元運費。你會把測試報告複製給另一個助理，等它修好，再回頭請第一個助理重跑嗎？
 >
-> 用 agentcrew，Claude Code 可以把測試報告直接傳給 Codex；Codex 改好後點名 Claude Code 複驗。我在同一串看結果，也能把 agy、Grok Build 或 opencode 加進來。[看對話示範](https://agentcrew.bgo.one/#demo-meeting) · [GitHub 與安裝指令](https://github.com/BigGoChat/biggo-chat-agentcrew#第一次連上自己的助理)
+> 用 agentcrew，Claude Code 把測試報告直接傳給 Codex。Codex 修好後，請 Claude Code 用同一筆訂單再算一次。就算兩個助理在不同台電腦上，你打開手機，也看得到那 60 元運費有沒有算回來。[看對話示範](https://agentcrew.bgo.one/#demo-meeting) · [GitHub 與安裝指令](https://github.com/BigGoChat/biggo-chat-agentcrew#第一次連上自己的助理)
 
 ## 怎麼判斷文案有效
 

@@ -95,7 +95,7 @@ void main() {
   p.yz = rotate(.08 * pointer.y) * p.yz;
   float perspective = 4.8 / (4.8 - p.z);
   float aspect = viewport.x / viewport.y;
-  float halfWidth = max(2.13, aspect * mix(1.22, .60, compact));
+  float halfWidth = max(2.13, aspect * mix(1.36, .60, compact));
   gl_Position = vec4(p.xy * perspective / vec2(halfWidth, halfWidth / aspect), 0., 1.);
   gl_PointSize = pixelRatio * (part > 3.5 ? 24. : 1. + 1.4 * v);
 }`;

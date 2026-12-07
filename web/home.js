@@ -210,3 +210,26 @@ function mountScenario(scenario) {
 }
 
 document.querySelectorAll('.scenario').forEach(mountScenario);
+
+async function mountHandoff(figure) {
+  const canvas = figure.querySelector('canvas');
+  const toggle = figure.querySelector('.motion-toggle');
+  let paused = preference.matches;
+  const { mountField } = await import('./field.js');
+  const field = mountField(canvas, false, () => !paused);
+
+  function setPaused(value) {
+    paused = value;
+    const label = paused ? '播放交接動畫' : '暫停交接動畫';
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+    toggle.classList.toggle('paused', paused);
+    field.reset();
+  }
+  toggle.addEventListener('click', () => setPaused(!paused));
+  preference.addEventListener('change', event => setPaused(event.matches));
+  setPaused(paused);
+}
+
+// The artwork has a poster so the chat demo can run independently of WebGL.
+mountHandoff(document.querySelector('.handoff')).catch(() => {});
