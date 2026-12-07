@@ -420,7 +420,52 @@ func handleOpencodeEvent(ctx context.Context, ev opencode.Event, tracker *openco
 		default:
 		}
 	}
+	if debugOpencode && !strings.HasPrefix(ev.Type, "message.") && !strings.Contains(ev.Type, "delta") {
+		logf("event %s %.600s", ev.Type, ev.Properties)
+	}
 	switch ev.Type {
+	case "question.asked":
+		// opencode 1: the model's own question to its user.
+		var q opencodeQuestion
+		if json.Unmarshal(ev.Properties, &q) == nil && q.ID != "" && len(q.Questions) > 0 {
+			questions := q.questions()
+			go askOpencodeQuestions(ctx, b, asks, q.ID, questions, func(ctx context.Context, answers []bridge.QuestionAnswer) error {
+				labels := make([][]string, len(answers))
+				for i, a := range answers {
+					labels[i] = a.Labels(questions[i])
+				}
+				return client.ReplyQuestion(ctx, q.ID, labels)
+			}, logf)
+		}
+	case "form.created":
+		// opencode 2 asks with a form. One that is more than questions with
+		// choices stays with the terminal UI.
+		var p struct {
+			Form opencodeForm `json:"form"`
+		}
+		if json.Unmarshal(ev.Properties, &p) != nil || p.Form.ID == "" {
+			return
+		}
+		form := p.Form
+		if questions, ok := form.questions(); ok {
+			go askOpencodeQuestions(ctx, b, asks, form.ID, questions, func(ctx context.Context, answers []bridge.QuestionAnswer) error {
+				return client.ReplyForm(ctx, form.SessionID, form.ID, form.answer(answers))
+			}, logf)
+		}
+	case "question.replied", "question.rejected":
+		var p struct {
+			RequestID string `json:"requestID"`
+		}
+		if json.Unmarshal(ev.Properties, &p) == nil {
+			asks.settle(p.RequestID)
+		}
+	case "form.replied", "form.cancelled":
+		var p struct {
+			ID string `json:"id"`
+		}
+		if json.Unmarshal(ev.Properties, &p) == nil {
+			asks.settle(p.ID)
+		}
 	case "session.created", "session.updated":
 		// opencode 1 carries the session; opencode 2 only its id, and the
 		// tracker asks for the rest when it needs it.
@@ -491,6 +536,138 @@ func (p opencodePermission) approval() bridge.Approval {
 		}
 	}
 	return bridge.Approval{Tool: tool, Description: "opencode 要求權限", Input: input.String()}
+}
+
+// debugOpencode logs the server's events (AGENTCREW_DEBUG_OPENCODE=1),
+// leaving out the stream of message parts.
+var debugOpencode = os.Getenv("AGENTCREW_DEBUG_OPENCODE") != ""
+
+// opencodeQuestion is a question.asked event of opencode 1.
+type opencodeQuestion struct {
+	ID        string `json:"id"`
+	SessionID string `json:"sessionID"`
+	Questions []struct {
+		Question string `json:"question"`
+		Header   string `json:"header"`
+		Multiple bool   `json:"multiple"`
+		Options  []struct {
+			Label       string `json:"label"`
+			Description string `json:"description"`
+		} `json:"options"`
+	} `json:"questions"`
+}
+
+func (q opencodeQuestion) questions() []bridge.Question {
+	questions := make([]bridge.Question, 0, len(q.Questions))
+	for _, each := range q.Questions {
+		question := bridge.Question{Header: each.Header, Text: each.Question, Multiple: each.Multiple}
+		for _, o := range each.Options {
+			question.Options = append(question.Options, bridge.QuestionOption{Label: o.Label, Description: o.Description})
+		}
+		questions = append(questions, question)
+	}
+	return questions
+}
+
+// opencodeForm is the form of a form.created event of opencode 2.
+type opencodeForm struct {
+	ID        string `json:"id"`
+	SessionID string `json:"sessionID"`
+	Title     string `json:"title"`
+	Metadata  struct {
+		Kind string `json:"kind"`
+	} `json:"metadata"`
+	Fields []opencodeField `json:"fields"`
+}
+
+type opencodeField struct {
+	Key         string            `json:"key"`
+	Type        string            `json:"type"`
+	Title       string            `json:"title"`
+	Description string            `json:"description"`
+	Hidden      bool              `json:"hidden"`
+	When        []json.RawMessage `json:"when"`
+	Options     []struct {
+		Value       string `json:"value"`
+		Label       string `json:"label"`
+		Description string `json:"description"`
+	} `json:"options"`
+}
+
+// questions is the form as questions to the owner, one for each field. ok
+// is false for a form that is not the model's question to its user (what
+// else asks with a form may be asking for a secret, Article 3), and for
+// one that cannot be asked that way: a field that is not text or a choice,
+// or one that shows only depending on another.
+func (f opencodeForm) questions() (questions []bridge.Question, ok bool) {
+	if f.Metadata.Kind != "question" {
+		return nil, false
+	}
+	for _, field := range f.Fields {
+		if field.Key == "" || field.Hidden || len(field.When) > 0 || (field.Type != "string" && field.Type != "multiselect") {
+			return nil, false
+		}
+		// The question tool puts a short heading in the field's title and
+		// the question in its description.
+		question := bridge.Question{Header: field.Title, Text: field.Description, Multiple: field.Type == "multiselect"}
+		if question.Text == "" {
+			question.Header, question.Text = "", field.Title
+		}
+		if question.Text == "" {
+			question.Text = f.Title
+		}
+		for _, o := range field.Options {
+			question.Options = append(question.Options, bridge.QuestionOption{Label: o.Label, Description: o.Description})
+		}
+		questions = append(questions, question)
+	}
+	return questions, len(questions) > 0
+}
+
+// answer is the reply to the form: for each field its value, which for a
+// picked option is the option's value and not its label.
+func (f opencodeForm) answer(answers []bridge.QuestionAnswer) map[string]any {
+	byKey := map[string]any{}
+	for i, field := range f.Fields {
+		values := []string{answers[i].Typed}
+		if picked := answers[i].Picked; len(picked) > 0 {
+			values = values[:0]
+			for _, at := range picked {
+				values = append(values, field.Options[at].Value)
+			}
+		}
+		if field.Type == "multiselect" {
+			byKey[field.Key] = values
+		} else {
+			byKey[field.Key] = values[0]
+		}
+	}
+	return byKey
+}
+
+// askOpencodeQuestions relays the model's questions to the owner in the
+// DM; whoever answers first, there or at the terminal, decides.
+func askOpencodeQuestions(ctx context.Context, b *bridge.Bridge, asks *opencodeAsks, id string, questions []bridge.Question, reply func(context.Context, []bridge.QuestionAnswer) error, logf func(string, ...any)) {
+	askCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	asks.mu.Lock()
+	asks.open[id] = cancel
+	asks.mu.Unlock()
+	defer func() {
+		asks.mu.Lock()
+		delete(asks.open, id)
+		asks.mu.Unlock()
+	}()
+	answers, answered := b.AskQuestions(askCtx, "opencode", questions)
+	if !answered {
+		return
+	}
+	logf("question %s answered in chat", id)
+	replyCtx, replyCancel := context.WithTimeout(ctx, 30*time.Second)
+	defer replyCancel()
+	if err := reply(replyCtx, answers); err != nil {
+		logf("question %s not answered: %v", id, err)
+	}
 }
 
 // opencodeAsks tracks the approvals relayed to the owner, so that they can

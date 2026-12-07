@@ -168,6 +168,16 @@ type Step struct {
 			} `json:"resource"`
 			ActionDescription string `json:"actionDescription"`
 		} `json:"permission"`
+		AskQuestion *struct {
+			Questions []struct {
+				Question      string `json:"question"`
+				IsMultiSelect bool   `json:"isMultiSelect"`
+				Options       []struct {
+					ID   string `json:"id"`
+					Text string `json:"text"`
+				} `json:"options"`
+			} `json:"questions"`
+		} `json:"askQuestion"`
 	} `json:"requestedInteraction"`
 }
 
@@ -214,8 +224,9 @@ type Permission struct {
 func (p Permission) Key() string { return fmt.Sprintf("%s:%d", p.TrajectoryID, p.StepIndex) }
 
 // Permission is the permission the step waits for, if it waits for one.
-// Other things a step can wait for (a question to the user, a form from an
-// MCP server) are left to the terminal UI.
+// Other things a step can wait for are a question to the user (see
+// Question) and a form from an MCP server, which is left to the terminal
+// UI.
 func (s Step) Permission() (Permission, bool) {
 	p := s.RequestedInteraction.Permission
 	if s.Status != "CORTEX_STEP_STATUS_WAITING" || p == nil || s.Metadata.Source.TrajectoryID == "" {
@@ -241,6 +252,85 @@ func (c *Client) AnswerPermission(ctx context.Context, conversation string, p Pe
 			"trajectoryId": p.TrajectoryID,
 			"stepIndex":    p.StepIndex,
 			"permission":   map[string]any{"allow": allow, "scope": "PERMISSION_SCOPE_ONCE"},
+		},
+	}, nil)
+}
+
+// Question is what a step waits for when the agent asked its user to
+// choose. The terminal UI shows the same questions.
+type Question struct {
+	TrajectoryID string
+	StepIndex    int
+	Entries      []QuestionEntry
+}
+
+// QuestionEntry is one of the questions asked together.
+type QuestionEntry struct {
+	Text     string
+	Multiple bool
+	Options  []QuestionOption
+}
+
+// QuestionOption is a choice; it is answered with by its id.
+type QuestionOption struct {
+	ID   string
+	Text string
+}
+
+// Key names the question among all of the server's prompts.
+func (q Question) Key() string { return fmt.Sprintf("%s:%d", q.TrajectoryID, q.StepIndex) }
+
+// Question is the question the step waits for an answer to, if it waits
+// for one.
+func (s Step) Question() (Question, bool) {
+	asked := s.RequestedInteraction.AskQuestion
+	if s.Status != "CORTEX_STEP_STATUS_WAITING" || asked == nil || len(asked.Questions) == 0 || s.Metadata.Source.TrajectoryID == "" {
+		return Question{}, false
+	}
+	q := Question{TrajectoryID: s.Metadata.Source.TrajectoryID, StepIndex: s.Metadata.Source.StepIndex}
+	for _, each := range asked.Questions {
+		entry := QuestionEntry{Text: each.Question, Multiple: each.IsMultiSelect}
+		for _, o := range each.Options {
+			entry.Options = append(entry.Options, QuestionOption{ID: o.ID, Text: o.Text})
+		}
+		q.Entries = append(q.Entries, entry)
+	}
+	return q, true
+}
+
+// QuestionReply answers one entry: the ids of the options picked, or what
+// was written instead.
+type QuestionReply struct {
+	Selected []string
+	WriteIn  string
+}
+
+// AnswerQuestion answers the question, with one reply for each entry in
+// order. The terminal UI then shows it as answered from another device.
+func (c *Client) AnswerQuestion(ctx context.Context, conversation string, q Question, replies []QuestionReply) error {
+	if len(replies) != len(q.Entries) {
+		return fmt.Errorf("%d replies for %d questions", len(replies), len(q.Entries))
+	}
+	responses := make([]map[string]any, 0, len(replies))
+	for i, entry := range q.Entries {
+		options := make([]map[string]string, 0, len(entry.Options))
+		for _, o := range entry.Options {
+			options = append(options, map[string]string{"id": o.ID, "text": o.Text})
+		}
+		response := map[string]any{"question": entry.Text, "options": options, "isMultiSelect": entry.Multiple}
+		if len(replies[i].Selected) > 0 {
+			response["selectedOptionIds"] = replies[i].Selected
+		} else {
+			response["writeInResponse"] = replies[i].WriteIn
+		}
+		responses = append(responses, response)
+	}
+	return c.call(ctx, languageServer, "HandleCascadeUserInteraction", map[string]any{
+		"cascadeId": conversation,
+		"interaction": map[string]any{
+			"trajectoryId": q.TrajectoryID,
+			"stepIndex":    q.StepIndex,
+			"askQuestion":  map[string]any{"responses": responses},
 		},
 	}, nil)
 }

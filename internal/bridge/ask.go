@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -41,6 +42,86 @@ func answerTo(post *chat.Post) string {
 
 // maxEdits bounds what textEdited remembers. Forgetting costs at most one
 // notice too many.
+// openAsk is a question whose buttons may still be up: where it was asked,
+// so that the owner answering there in words takes them down.
+type openAsk struct {
+	PostID    string `json:"post_id"`
+	ChannelID string `json:"channel_id"`
+	// Thread is the root of the thread the question was asked in, "" for
+	// one asked in the main conversation.
+	Thread string `json:"thread,omitempty"`
+}
+
+// asksKept bounds the list. A question that falls off keeps its buttons,
+// which is how every question behaved before the list existed.
+const asksKept = 32
+
+func (s *state) noteAsk(a openAsk) {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.Asks = append(s.Asks, a)
+	if over := len(s.Asks) - asksKept; over > 0 {
+		s.Asks = s.Asks[over:]
+	}
+	_ = s.save()
+}
+
+// dropAsk forgets a question that was answered with its buttons.
+func (s *state) dropAsk(postID string) {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	kept := slices.DeleteFunc(s.Asks, func(a openAsk) bool { return a.PostID == postID })
+	if len(kept) == len(s.Asks) {
+		return
+	}
+	s.Asks = kept
+	_ = s.save()
+}
+
+// spokenTo takes the questions the owner has just spoken to in words: a
+// message in a thread speaks to the question that thread is under and to
+// the ones asked in it, a message in the main conversation to the ones
+// asked there. Which of several it answers cannot be told from here, and
+// buttons left up under an answered question do more harm than buttons
+// taken down early: the owner can always type, and the agent can ask again.
+func (s *state) spokenTo(channelID, thread string) []string {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var taken []string
+	s.Asks = slices.DeleteFunc(s.Asks, func(a openAsk) bool {
+		if a.ChannelID != channelID || (a.Thread != thread && a.PostID != thread) {
+			return false
+		}
+		taken = append(taken, a.PostID)
+		return true
+	})
+	if len(taken) > 0 {
+		_ = s.save()
+	}
+	return taken
+}
+
+// ownerSpoke settles the buttons after a message of the owner's was
+// delivered: pressed ones are done, and typing takes down the rest.
+func (b *Bridge) ownerSpoke(post *chat.Post) {
+	if question := answerTo(post); question != "" {
+		b.state.dropAsk(question)
+		return
+	}
+	for _, id := range b.state.spokenTo(post.ChannelID, post.RootID) {
+		go b.closeAsk(id, "answered_in_text")
+	}
+}
+
 const maxEdits = 4096
 
 // textEdited says whether a post_edited event is about the words of a
@@ -199,9 +280,11 @@ func (b *Bridge) toolAskOwner(ctx context.Context, raw json.RawMessage) (string,
 		return "", fmt.Errorf("問題沒有送出：%w", err)
 	}
 	b.state.learn(post.ID)
-	result := fmt.Sprintf("asked (post_id=%s). Your owner answers by pressing an option or in their own words, and either way the answer reaches you as their message in this thread. Do what does not depend on it, then wait: do not ask again (Article 10).", post.ID)
+	result := fmt.Sprintf("asked (post_id=%s). Your owner answers by pressing an option, which reaches you as their message in this thread, or in their own words. Their next message to you here takes the buttons down, whatever it says: if it was not the answer and you still need the choice, ask again then. Until then do what does not depend on it and wait, without asking twice (Article 10).", post.ID)
 	crew, _ := post.Props["agentcrew"].(map[string]any)
-	if _, kept := crew["ask"]; !kept {
+	if _, kept := crew["ask"]; kept {
+		b.state.noteAsk(openAsk{PostID: post.ID, ChannelID: channelID, Thread: rootID})
+	} else {
 		result += "\nThis server showed the question without buttons; your owner will answer by typing."
 	}
 	return result + b.afterReply(ctx, channelID, false, text), nil

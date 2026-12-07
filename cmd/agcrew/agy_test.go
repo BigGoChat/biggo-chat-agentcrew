@@ -428,7 +428,7 @@ func TestAgyWaitingReadsOnlyTheLatestSteps(t *testing.T) {
 	set := func(s string, n int) { mu.Lock(); state, total = s, n; mu.Unlock() }
 	look := func() []agy.Permission {
 		t.Helper()
-		waiting, ok := agyWaiting(context.Background(), client, "c1", seen, t.Logf)
+		waiting, _, ok := agyWaiting(context.Background(), client, "c1", seen, t.Logf)
 		if !ok {
 			t.Fatal("the server could not be asked")
 		}
@@ -472,7 +472,7 @@ func TestAgyWaitingReadsOnlyTheLatestSteps(t *testing.T) {
 	mu.Unlock()
 
 	server.Close()
-	if _, ok := agyWaiting(context.Background(), client, "c1", seen, t.Logf); ok {
+	if _, _, ok := agyWaiting(context.Background(), client, "c1", seen, t.Logf); ok {
 		t.Error("a server that is gone says nothing about the prompts")
 	}
 }

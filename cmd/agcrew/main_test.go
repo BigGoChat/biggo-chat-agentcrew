@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -68,6 +69,48 @@ func TestSessionArgs(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestAskingACLIAboutItselfStartsNoSession(t *testing.T) {
+	for _, args := range [][]string{{"--version"}, {"-v"}, {"--help"}, {"-h"}, {"--model", "opus", "--version"}} {
+		if !asksAboutCLI(args, "-v") {
+			t.Errorf("%v would sign a session in", args)
+		}
+	}
+	for _, args := range [][]string{nil, {"--continue"}, {"-p", "what does -V do"}, {"--", "--help"}, {"-V"}, {"--verbose"}} {
+		if asksAboutCLI(args, "-v") {
+			t.Errorf("%v would start no session", args)
+		}
+	}
+	if asksAboutCLI([]string{""}, "") {
+		t.Errorf("an empty argument was taken for a version flag")
+	}
+	for name, l := range launchers {
+		if l.command != name || l.envVar == "" || l.product == "" {
+			t.Errorf("launcher %s: %+v", name, l)
+		}
+	}
+}
+
+func TestTheQuestionDialogIsSentToTheChat(t *testing.T) {
+	var out struct {
+		Hook struct {
+			Event    string `json:"hookEventName"`
+			Decision string `json:"permissionDecision"`
+			Reason   string `json:"permissionDecisionReason"`
+		} `json:"hookSpecificOutput"`
+	}
+	if err := json.Unmarshal([]byte(askInChat()), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.Hook.Event != "PreToolUse" || out.Hook.Decision != "deny" {
+		t.Errorf("the dialog is not refused: %+v", out.Hook)
+	}
+	for _, want := range []string{"ask_owner", "Article 5"} {
+		if !strings.Contains(out.Hook.Reason, want) {
+			t.Errorf("the reason does not mention %s: %q", want, out.Hook.Reason)
+		}
+	}
 }
 
 func TestTokenPattern(t *testing.T) {

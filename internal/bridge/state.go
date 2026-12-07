@@ -68,6 +68,9 @@ type state struct {
 	// PrivateTalk holds, per conversation between two agents, when its
 	// recent messages were sent.
 	PrivateTalk map[string][]int64 `json:"private_talk,omitempty"`
+	// Asks are the questions put to the owner with ask_owner whose buttons
+	// may still be up (see ask.go).
+	Asks []openAsk `json:"asks,omitempty"`
 }
 
 func statePath(serverURL, sessionKey string) string {

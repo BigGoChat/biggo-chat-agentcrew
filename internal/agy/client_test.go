@@ -191,3 +191,51 @@ func TestStepCountAndBusy(t *testing.T) {
 		t.Error("Busy")
 	}
 }
+
+func TestAQuestionIsReadAndAnswered(t *testing.T) {
+	var step Step
+	waiting := `{"type":"CORTEX_STEP_TYPE_ASK_QUESTION","status":"CORTEX_STEP_STATUS_WAITING",
+		"metadata":{"sourceTrajectoryStepInfo":{"trajectoryId":"t1","stepIndex":4}},
+		"requestedInteraction":{"askQuestion":{"questions":[
+			{"question":"Which database?","options":[{"id":"1","text":"PostgreSQL"},{"id":"2","text":"SQLite"}]},
+			{"question":"Deploy where?","isMultiSelect":true,"options":[{"id":"1","text":"staging"},{"id":"2","text":"production"}]}]}}}`
+	if err := json.Unmarshal([]byte(waiting), &step); err != nil {
+		t.Fatal(err)
+	}
+	if _, isPrompt := step.Permission(); isPrompt {
+		t.Errorf("a question was read as a permission prompt")
+	}
+	q, ok := step.Question()
+	if !ok || q.Key() != "t1:4" || len(q.Entries) != 2 || q.Entries[0].Options[1].ID != "2" || q.Entries[0].Multiple || !q.Entries[1].Multiple {
+		t.Fatalf("question = %+v, ok = %v", q, ok)
+	}
+	step.Status = "CORTEX_STEP_STATUS_DONE"
+	if _, ok := step.Question(); ok {
+		t.Errorf("a question that no longer waits was read as waiting")
+	}
+
+	var got map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasSuffix(r.URL.Path, "/HandleCascadeUserInteraction") {
+			t.Errorf("path = %s", r.URL.Path)
+		}
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer server.Close()
+	client := New(strings.TrimPrefix(server.URL, "http://"), "token")
+	if err := client.AnswerQuestion(context.Background(), "c1", q, []QuestionReply{{Selected: []string{"2"}}, {WriteIn: "both, after the freeze"}}); err != nil {
+		t.Fatal(err)
+	}
+	out, _ := json.Marshal(got)
+	want := `{"cascadeId":"c1","interaction":{"askQuestion":{"responses":[` +
+		`{"isMultiSelect":false,"options":[{"id":"1","text":"PostgreSQL"},{"id":"2","text":"SQLite"}],"question":"Which database?","selectedOptionIds":["2"]},` +
+		`{"isMultiSelect":true,"options":[{"id":"1","text":"staging"},{"id":"2","text":"production"}],"question":"Deploy where?","writeInResponse":"both, after the freeze"}]},` +
+		`"stepIndex":4,"trajectoryId":"t1"}}`
+	if string(out) != want {
+		t.Errorf("request = %s\nwant      %s", out, want)
+	}
+	if err := client.AnswerQuestion(context.Background(), "c1", q, nil); err == nil {
+		t.Errorf("an answer that leaves questions out was sent")
+	}
+}

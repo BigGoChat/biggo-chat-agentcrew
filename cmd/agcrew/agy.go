@@ -489,18 +489,18 @@ func newAgySteps() *agySteps {
 	return &agySteps{count: map[string]int{}, failing: map[string]bool{}}
 }
 
-// agyWaiting returns the permission prompts waiting in the conversation.
-// ok is false when the server could not be asked, which says nothing about
-// the prompts.
-func agyWaiting(ctx context.Context, client *agy.Client, conversation string, seen *agySteps, logf func(string, ...any)) (waiting []agy.Permission, ok bool) {
+// agyWaiting returns the permission prompts and the questions waiting in
+// the conversation. ok is false when the server could not be asked, which
+// says nothing about them.
+func agyWaiting(ctx context.Context, client *agy.Client, conversation string, seen *agySteps, logf func(string, ...any)) (waiting []agy.Permission, questions []agy.Question, ok bool) {
 	stateCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	state, err := client.RunState(stateCtx, conversation)
 	cancel()
 	if err != nil {
-		return nil, false
+		return nil, nil, false
 	}
 	if state != agy.Running {
-		return nil, true
+		return nil, nil, true
 	}
 	// The steps carry everything the agent read and wrote, so a long
 	// conversation is not read whole, not even the first time.
@@ -522,7 +522,7 @@ func agyWaiting(ctx context.Context, client *agy.Client, conversation string, se
 			logf("steps of conversation %s not read, so its permission prompts stay in the terminal: %v", conversation, err)
 			seen.failing[conversation] = true
 		}
-		return nil, false
+		return nil, nil, false
 	}
 	delete(seen.failing, conversation)
 	seen.count[conversation] = offset + len(steps)
@@ -530,8 +530,11 @@ func agyWaiting(ctx context.Context, client *agy.Client, conversation string, se
 		if p, isPrompt := step.Permission(); isPrompt {
 			waiting = append(waiting, p)
 		}
+		if q, isQuestion := step.Question(); isQuestion {
+			questions = append(questions, q)
+		}
 	}
-	return waiting, true
+	return waiting, questions, true
 }
 
 // agyOwnTool reports whether the prompt is for one of the agentcrew tools.
@@ -571,7 +574,7 @@ func watchAgyPermissions(ctx context.Context, client *agy.Client, b *bridge.Brid
 		if conversation == "" {
 			continue
 		}
-		prompts, ok := agyWaiting(ctx, client, conversation, seen, logf)
+		prompts, questions, ok := agyWaiting(ctx, client, conversation, seen, logf)
 		if !ok {
 			continue
 		}
@@ -580,6 +583,12 @@ func watchAgyPermissions(ctx context.Context, client *agy.Client, b *bridge.Brid
 			waiting[p.Key()] = true
 			if asks.take(p.Key()) {
 				go answerAgyPermission(ctx, client, b, asks, conversation, p, logf)
+			}
+		}
+		for _, q := range questions {
+			waiting[q.Key()] = true
+			if asks.take(q.Key()) {
+				go answerAgyQuestion(ctx, client, b, asks, conversation, q, logf)
 			}
 		}
 		asks.settle(waiting)
@@ -959,4 +968,59 @@ func cmdAgy(args []string) error {
 	}()
 
 	return runTerminalUI(agyBin, uiArgs, env)
+}
+
+// agyQuestions is how the agent's question is put to the owner.
+func agyQuestions(q agy.Question) []bridge.Question {
+	questions := make([]bridge.Question, 0, len(q.Entries))
+	for _, entry := range q.Entries {
+		question := bridge.Question{Text: entry.Text, Multiple: entry.Multiple}
+		for _, o := range entry.Options {
+			question.Options = append(question.Options, bridge.QuestionOption{Label: o.Text})
+		}
+		questions = append(questions, question)
+	}
+	return questions
+}
+
+// agyReplies is the owner's answers as agy takes them: options by their
+// id, anything else as written.
+func agyReplies(q agy.Question, answers []bridge.QuestionAnswer) []agy.QuestionReply {
+	replies := make([]agy.QuestionReply, len(answers))
+	for i, a := range answers {
+		if len(a.Picked) == 0 {
+			replies[i].WriteIn = a.Typed
+			continue
+		}
+		for _, at := range a.Picked {
+			replies[i].Selected = append(replies[i].Selected, q.Entries[i].Options[at].ID)
+		}
+	}
+	return replies
+}
+
+// answerAgyQuestion relays a question the agent asks its user to the owner
+// in the DM; whoever answers first, there or at the terminal, decides. As
+// with a permission prompt, one that could not be relayed or answered is
+// taken up again a little later if it still waits.
+func answerAgyQuestion(ctx context.Context, client *agy.Client, b *bridge.Bridge, asks *agyAsks, conversation string, q agy.Question, logf func(string, ...any)) {
+	again := func() { time.AfterFunc(agyAskRetry, func() { asks.forget(q.Key()) }) }
+	askCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	asks.add(q.Key(), cancel)
+	defer asks.remove(q.Key())
+	answers, answered := b.AskQuestions(askCtx, "Antigravity CLI", agyQuestions(q))
+	if !answered {
+		if askCtx.Err() == nil {
+			again()
+		}
+		return
+	}
+	logf("question %s answered in chat", q.Key())
+	answerCtx, answerCancel := context.WithTimeout(ctx, 30*time.Second)
+	defer answerCancel()
+	if err := client.AnswerQuestion(answerCtx, conversation, q, agyReplies(q, answers)); err != nil {
+		logf("question %s not answered: %v", q.Key(), err)
+		again()
+	}
 }

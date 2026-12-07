@@ -83,6 +83,14 @@ func main() {
 			fmt.Fprintln(os.Stderr, notice)
 		}
 	}
+	if launch, ok := launchers[os.Args[1]]; ok && asksAboutCLI(os.Args[2:], launch.version) {
+		// No session starts, so none is signed in.
+		if err := runCLI(launch, os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "agcrew:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	switch os.Args[1] {
 	case "login":
 		err = cmdLogin(os.Args[2:])
@@ -119,6 +127,43 @@ func main() {
 		fmt.Fprintln(os.Stderr, "agcrew:", err)
 		os.Exit(1)
 	}
+}
+
+// launcher is what it takes to run a CLI as it is, without a session: its
+// command, the variable that replaces it, its name for a message, and its
+// short flag for the version ("" when it has none).
+type launcher struct{ command, envVar, product, version string }
+
+var launchers = map[string]launcher{
+	"claude":   {"claude", "AGENTCREW_CLAUDE_BIN", "Claude Code", "-v"},
+	"codex":    {"codex", "AGENTCREW_CODEX_BIN", "Codex CLI", "-V"},
+	"grok":     {"grok", "AGENTCREW_GROK_BIN", "Grok Build", "-v"},
+	"opencode": {"opencode", "AGENTCREW_OPENCODE_BIN", "opencode", "-v"},
+	"agy":      {"agy", "AGENTCREW_AGY_BIN", "Antigravity CLI", ""},
+}
+
+// asksAboutCLI reports whether the arguments only make the CLI print its
+// version or its help. Signing in for that would put an agent in the
+// owner's crew that never comes online, and would make it the session
+// that --continue picks up in this directory.
+func asksAboutCLI(args []string, version string) bool {
+	for _, a := range args {
+		switch {
+		case a == "--":
+			return false
+		case a == "--version", a == "--help", a == "-h", version != "" && a == version:
+			return true
+		}
+	}
+	return false
+}
+
+func runCLI(l launcher, args []string) error {
+	bin, err := findCLI(l.command, l.envVar, l.product)
+	if err != nil {
+		return err
+	}
+	return syscall.Exec(bin, append([]string{bin}, args...), os.Environ())
 }
 
 var tokenPattern = regexp.MustCompile(`^agentcrew-[A-Za-z0-9_-]{43}$`)
@@ -389,6 +434,14 @@ func cmdHook(args []string) {
 		return
 	}
 	sessionKey := os.Getenv("AGENTCREW_SESSION_KEY")
+	if len(args) > 0 && args[0] == "ask-in-chat" {
+		fmt.Print(askInChat())
+		return
+	}
+	if len(args) > 0 && args[0] == "settled" && sessionKey != "" {
+		bridge.HookSettled(os.Getenv("AGENTCREW_SERVER_URL_RESOLVED"), sessionKey, os.Stdin, time.Now())
+		return
+	}
 	if len(args) == 0 || args[0] != "session-start" || sessionKey == "" {
 		return
 	}
@@ -447,9 +500,19 @@ func cmdClaude(args []string) error {
 		"args":    []string{"mcp"},
 		"env":     map[string]string{"AGENTCREW_SESSION_KEY": sessionKey, "AGENTCREW_WORK_NAME": name},
 	}}})
-	settings, _ := json.Marshal(map[string]any{"hooks": map[string]any{"SessionStart": []any{map[string]any{
+	hooks := map[string]any{"SessionStart": []any{map[string]any{
 		"hooks": []any{map[string]any{"type": "command", "command": shellQuote(self) + " hook session-start"}},
-	}}}})
+	}}}
+	for _, event := range settledEvents {
+		hooks[event] = []any{map[string]any{
+			"hooks": []any{map[string]any{"type": "command", "command": shellQuote(self) + " hook settled"}},
+		}}
+	}
+	hooks["PreToolUse"] = []any{map[string]any{
+		"matcher": "AskUserQuestion",
+		"hooks":   []any{map[string]any{"type": "command", "command": shellQuote(self) + " hook ask-in-chat"}},
+	}}
+	settings, _ := json.Marshal(map[string]any{"hooks": hooks})
 	argv := []string{claude, "--mcp-config", string(mcpConfig), "--settings", string(settings),
 		"--dangerously-load-development-channels", "server:agentcrew"}
 	// The skill is a convenience; a session without it still works.
@@ -468,6 +531,30 @@ func cmdClaude(args []string) error {
 		"AGENTCREW_SERVER_URL_RESOLVED="+cfg.ServerURL)
 	return syscall.Exec(claude, argv, env)
 }
+
+// askInChat is what the hook on Claude Code's own question dialog answers:
+// the dialog is refused and the model is sent to ask_owner. The dialog
+// shows only in the terminal, and the channel does not relay it, so a
+// question asked with it has not reached the owner (Article 5). A hook
+// could hold the dialog back and answer it from the chat, but nothing
+// shows in the terminal while it waits, and then the person sitting
+// there cannot answer either.
+func askInChat() string {
+	out, _ := json.Marshal(map[string]any{"hookSpecificOutput": map[string]any{
+		"hookEventName":      "PreToolUse",
+		"permissionDecision": "deny",
+		"permissionDecisionReason": "This session's owner reads the team chat, not this terminal, so a question asked here has not been asked (Article 5). " +
+			"Ask with the ask_owner tool of the agentcrew server instead: one call for each question, the options as short labels, and what each one means in the question itself. " +
+			"The answer comes back as your owner's message.",
+	}})
+	return string(out)
+}
+
+// settledEvents are the hooks of Claude Code that show the terminal is
+// past a tool call it asked about: the call ran, the turn ended, or a new
+// one began. A request answered at the terminal is otherwise dropped
+// without a word to the bridge (see bridge/settled.go).
+var settledEvents = []string{"PostToolUse", "PostToolUseFailure", "Stop", "UserPromptSubmit"}
 
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"

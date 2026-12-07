@@ -239,6 +239,48 @@ func (a *grokAsks) settled(method string, params json.RawMessage) {
 	}
 }
 
+// grokQuestions reads the questions the model asks its user with
+// ask_user_question; ok is false for any other request.
+func grokQuestions(method string, params json.RawMessage) (questions []bridge.Question, toolCall, session string, ok bool) {
+	if method != "_x.ai/ask_user_question" {
+		return nil, "", "", false
+	}
+	var p struct {
+		SessionID  string `json:"sessionId"`
+		ToolCallID string `json:"toolCallId"`
+		Questions  []struct {
+			Question    string `json:"question"`
+			Header      string `json:"header"`
+			MultiSelect bool   `json:"multiSelect"`
+			Options     []struct {
+				Label       string `json:"label"`
+				Description string `json:"description"`
+			} `json:"options"`
+		} `json:"questions"`
+	}
+	if json.Unmarshal(params, &p) != nil || len(p.Questions) == 0 || p.ToolCallID == "" {
+		return nil, "", "", false
+	}
+	for _, q := range p.Questions {
+		question := bridge.Question{Header: q.Header, Text: q.Question, Multiple: q.MultiSelect}
+		for _, o := range q.Options {
+			question.Options = append(question.Options, bridge.QuestionOption{Label: o.Label, Description: o.Description})
+		}
+		questions = append(questions, question)
+	}
+	return questions, p.ToolCallID, p.SessionID, true
+}
+
+// grokAnswers is the response to ask_user_question: the answers by the
+// text of their question.
+func grokAnswers(questions []bridge.Question, answers []bridge.QuestionAnswer) map[string]any {
+	byQuestion := map[string][]string{}
+	for i, q := range questions {
+		byQuestion[q.Text] = answers[i].Labels(q)
+	}
+	return map[string]any{"outcome": "accepted", "answers": byQuestion}
+}
+
 var agentcrewToolPattern = regexp.MustCompile(`^agentcrew__[a-z_]+$`)
 
 // stopLeader ends the leader that was started on runDir's socket. Its
@@ -362,8 +404,25 @@ func cmdGrok(args []string) error {
 	}
 	defer client.Close()
 	client.OnRequest = func(method string, params json.RawMessage) (any, error) {
+		if debugACP {
+			logACP(logf, "request "+method, params)
+		}
 		// The leader asks every client to approve a tool call, the
 		// terminal UI included, and the first answer counts.
+		if questions, toolCall, session, ok := grokQuestions(method, params); ok {
+			// The model's own question to its user. It reaches every
+			// client as well, and the first answer counts.
+			askCtx, askCancel := context.WithCancel(ctx)
+			defer askCancel()
+			asks.add(session, toolCall, askCancel)
+			defer asks.remove(toolCall)
+			answers, answered := b.AskQuestions(askCtx, "Grok", questions)
+			if !answered {
+				return nil, nil
+			}
+			logf("question %s answered in chat", toolCall)
+			return grokAnswers(questions, answers), nil
+		}
 		var p grokPermission
 		if method != "session/request_permission" || json.Unmarshal(params, &p) != nil {
 			return nil, nil

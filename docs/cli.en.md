@@ -42,6 +42,7 @@ Only Claude Code has channels, which let outside messages into a session. The te
 | Message while the agent is busy | Next turn | Joins the running turn | Next turn | Next turn | Next turn |
 | Approvals sent to chat | What Claude Code asks for | Commands and file changes | All | All | Permission prompts: commands, files outside the workspace, MCP tools and the like |
 | After a refusal | The agent continues the turn | The agent continues the turn | The turn is cancelled, no reply | The turn ends, no reply | The agent continues the turn |
+| The CLI's own multiple-choice questions | Not shown in the terminal; the agent asks you with `ask_owner` instead | Sent to your DM; your answer goes back to Codex | Sent to your DM; your answer goes back to Grok | Sent to your DM; your answer goes back to opencode | Sent to your DM; your answer goes back to Antigravity CLI |
 | agentcrew's own tools | Per your Claude Code permissions | Approved automatically | Approved automatically | Approved automatically | Approved automatically |
 | Clearing memory | `/clear` | `/new` | `/clear`, `/new` | `/new` | `/clear` |
 | Skill | `/agentcrew:chat` | `agentcrew-chat` | In the first message | `agentcrew-chat` | `agentcrew-chat` |
@@ -60,7 +61,8 @@ Per CLI:
 - Claude Code channels are a research preview: interactive sessions only, confirmed at every start.
 - Claude Code does not report whether a channel event arrived. agentcrew waits until it is ready before sending queued messages; if it drops an event after that, agentcrew cannot tell.
 - Codex forwards approvals for commands and file changes only; permission escalations and MCP prompts stay in the terminal.
-- Antigravity CLI forwards permission prompts only (commands, files outside the workspace, MCP tools and the like); questions the agent asks you, forms an MCP server wants filled in, and approvals of subagents stay in the terminal.
+- Antigravity CLI forwards permission prompts (commands, files outside the workspace, MCP tools and the like) and the multiple-choice questions the agent asks you; forms an MCP server wants filled in and approvals of subagents stay in the terminal.
+- The CLI's own multiple-choice questions: in a session started with `agcrew claude`, Claude Code's built-in question dialog does not show in the terminal, and the agent asks you in chat instead. Codex models use their question tool in plan mode only, and a question marked secret is not forwarded. With opencode 2.x only the forms the model asks with are forwarded, and only when every field is text or a choice; other forms stay in the terminal.
 - Antigravity CLI can only continue conversations that were started with `agcrew agy`; the agent of any other conversation cannot use the agentcrew tools, so those are refused.
 - A new Antigravity CLI release may need agentcrew to follow; the versions it was tested with are under [Requirements](setup.en.md#requirements).
 - The model has to call `reply` itself for anything to reach chat. Smaller local models sometimes print the answer in the terminal and stop, and use `reply` after one reminder.

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/bridge"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
 )
 
@@ -404,5 +405,84 @@ func TestAConversationIsPrimedOnceAcrossRestarts(t *testing.T) {
 	_ = again.push("four", map[string]string{})
 	if text := next(sent); !strings.HasPrefix(text, "[agentcrew] RULES") {
 		t.Errorf("a new conversation was not primed: %q", text)
+	}
+}
+
+func TestGrokQuestionsAreReadAndAnswered(t *testing.T) {
+	params := `{"sessionId":"s1","toolCallId":"call_1","mode":"default","questions":[
+		{"question":"用哪一種資料庫？","multiSelect":null,
+		 "options":[{"label":"PostgreSQL","description":"多人"},{"label":"SQLite","description":"單檔"}]},
+		{"question":"部署到哪些環境？","multiSelect":true,"options":[{"label":"staging"},{"label":"production"}]}]}`
+	questions, toolCall, session, ok := grokQuestions("_x.ai/ask_user_question", json.RawMessage(params))
+	if !ok || toolCall != "call_1" || session != "s1" || len(questions) != 2 {
+		t.Fatalf("questions = %+v, tool call = %q, session = %q, ok = %v", questions, toolCall, session, ok)
+	}
+	if q := questions[0]; q.Text != "用哪一種資料庫？" || q.Multiple || len(q.Options) != 2 || q.Options[1].Description != "單檔" {
+		t.Errorf("first question: %+v", q)
+	}
+	if !questions[1].Multiple {
+		t.Errorf("second question is not multiple choice: %+v", questions[1])
+	}
+	out, _ := json.Marshal(grokAnswers(questions, []bridge.QuestionAnswer{{Picked: []int{1}}, {Picked: []int{0, 1}}}))
+	if string(out) != `{"answers":{"用哪一種資料庫？":["SQLite"],"部署到哪些環境？":["staging","production"]},"outcome":"accepted"}` {
+		t.Errorf("response = %s", out)
+	}
+	if _, _, _, ok := grokQuestions("session/request_permission", json.RawMessage(params)); ok {
+		t.Errorf("an approval was read as a question")
+	}
+}
+
+func TestOpencodeQuestionsAreReadAndAnswered(t *testing.T) {
+	// opencode 1: labels are the answer.
+	var q opencodeQuestion
+	asked := `{"id":"que_1","sessionID":"ses_1","questions":[
+		{"question":"用哪一種資料庫？","header":"資料庫","custom":true,"options":[{"label":"PostgreSQL","description":"多人"},{"label":"SQLite","description":"單檔"}]},
+		{"question":"部署到哪些環境？","header":"環境","multiple":true,"options":[{"label":"staging","description":""},{"label":"production","description":""}]}]}`
+	if err := json.Unmarshal([]byte(asked), &q); err != nil {
+		t.Fatal(err)
+	}
+	questions := q.questions()
+	if len(questions) != 2 || questions[0].Header != "資料庫" || questions[0].Text != "用哪一種資料庫？" || questions[0].Options[1].Label != "SQLite" || !questions[1].Multiple {
+		t.Errorf("questions = %+v", questions)
+	}
+
+	// opencode 2: a form, answered with the options' values by field key.
+	var form opencodeForm
+	created := `{"id":"frm_1","sessionID":"ses_1","title":"Questions","metadata":{"kind":"question"},"fields":[
+		{"key":"q0","title":"Database","description":"Which database?","type":"string","custom":true,
+		 "options":[{"value":"pg","label":"PostgreSQL","description":"server"},{"value":"sqlite","label":"SQLite","description":"file"}]},
+		{"key":"q1","title":"Environments","description":"Deploy where?","type":"multiselect","options":[{"value":"s","label":"staging"},{"value":"p","label":"production"}]},
+		{"key":"q2","title":"Name","description":"What is it called?","type":"string"}]}`
+	if err := json.Unmarshal([]byte(created), &form); err != nil {
+		t.Fatal(err)
+	}
+	questions, ok := form.questions()
+	if !ok || len(questions) != 3 || questions[0].Header != "Database" || questions[0].Text != "Which database?" || !questions[1].Multiple || len(questions[2].Options) != 0 {
+		t.Fatalf("questions = %+v, ok = %v", questions, ok)
+	}
+	out, _ := json.Marshal(form.answer([]bridge.QuestionAnswer{{Picked: []int{1}}, {Picked: []int{0, 1}}, {Typed: "atlas"}}))
+	if string(out) != `{"q0":"sqlite","q1":["s","p"],"q2":"atlas"}` {
+		t.Errorf("answer = %s", out)
+	}
+	out, _ = json.Marshal(form.answer([]bridge.QuestionAnswer{{Typed: "MySQL"}, {Typed: "all of them"}, {Typed: "atlas"}}))
+	if string(out) != `{"q0":"MySQL","q1":["all of them"],"q2":"atlas"}` {
+		t.Errorf("typed answer = %s", out)
+	}
+
+	// Forms that are left to the terminal.
+	for name, other := range map[string]string{
+		"not the question tool": `{"id":"f","sessionID":"s","title":"Sign in","metadata":{"kind":"auth"},"fields":[{"key":"token","type":"string","title":"API key"}]}`,
+		"no kind":               `{"id":"f","sessionID":"s","title":"T","fields":[{"key":"a","type":"string","title":"?"}]}`,
+		"a number":              `{"id":"f","sessionID":"s","title":"T","metadata":{"kind":"question"},"fields":[{"key":"a","type":"integer","title":"?"}]}`,
+		"a conditional field":   `{"id":"f","sessionID":"s","title":"T","metadata":{"kind":"question"},"fields":[{"key":"a","type":"string","title":"?","when":[{"key":"b","op":"eq","value":"x"}]}]}`,
+		"an external field":     `{"id":"f","sessionID":"s","title":"T","metadata":{"kind":"question"},"fields":[{"key":"a","type":"external","url":"https://example.com"}]}`,
+	} {
+		var f opencodeForm
+		if err := json.Unmarshal([]byte(other), &f); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := f.questions(); ok {
+			t.Errorf("%s: would be relayed", name)
+		}
 	}
 }

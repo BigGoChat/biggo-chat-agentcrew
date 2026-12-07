@@ -142,6 +142,18 @@ func (c *Client) ReplyPermission(ctx context.Context, sessionID, id, reply strin
 	return c.do(ctx, http.MethodPost, "/permission/"+url.PathEscape(id)+"/reply", map[string]string{"reply": reply}, nil)
 }
 
+// ReplyQuestion answers a question the model put to its user (opencode
+// 1): for each question in order, the labels that were picked.
+func (c *Client) ReplyQuestion(ctx context.Context, id string, answers [][]string) error {
+	return c.do(ctx, http.MethodPost, "/question/"+url.PathEscape(id)+"/reply", map[string]any{"answers": answers}, nil)
+}
+
+// ReplyForm answers a form of a session, which is how opencode 2 puts the
+// model's questions to its user: a value for each field, by its key.
+func (c *Client) ReplyForm(ctx context.Context, sessionID, id string, answer map[string]any) error {
+	return c.do(ctx, http.MethodPost, c.sessionPath(sessionID)+"/form/"+url.PathEscape(id)+"/reply", map[string]any{"answer": answer}, nil)
+}
+
 // Event is one entry of the server's event stream. Properties is what
 // opencode 1 calls properties and opencode 2 calls data.
 type Event struct {

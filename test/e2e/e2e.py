@@ -239,6 +239,47 @@ else:
     n = b.note()
     check("several picks arrive one per line, in the order of the options", n and n["params"]["content"] == "單元測試\nlint" and n["params"]["meta"].get("thread_id") == qid, (r, n))
 
+    # Typed instead of pressed: the buttons come down, under the question
+    # itself or in the conversation it was asked in.
+    asked = []
+    for question, options in (("用哪個資料庫？", ["PostgreSQL", "SQLite"]), ("要不要加快取？", ["要", "不要"])):
+        text, err = b.tool("ask_owner", question=question, options=options)
+        asked.append(re.search(r"post_id=(\w+)", text).group(1) if not err else "")
+    api("POST", "/posts", {"channel_id": ch, "root_id": asked[0], "message": "用 PostgreSQL，版本你決定"})
+    n = b.note()
+    check("a typed reply under a question reaches the session", n and n["params"]["content"] == "用 PostgreSQL，版本你決定" and n["params"]["meta"].get("thread_id") == asked[0], n)
+    check("and takes that question's buttons down", wait_for(lambda: ask_of(asked[0]).get("closed") is True), ask_of(asked[0]))
+    check("and leaves the other question's up", not ask_of(asked[1]).get("closed"), ask_of(asked[1]))
+    api("POST", "/posts", {"channel_id": ch, "message": "快取先不要"})
+    n = b.note()
+    check("a typed message takes down the questions asked in that conversation", wait_for(lambda: ask_of(asked[1]).get("closed") is True), ask_of(asked[1]))
+    check("a question closed that way cannot be pressed", press(asked[1], 0).get("_status") == 409)
+
+    # Answered at the terminal first: Claude Code tells the bridge nothing,
+    # its hooks do. A hook is `agcrew hook settled` with what Claude Code
+    # gives a hook on its standard input.
+    def hook(event):
+        env = dict(os.environ, AGENTCREW_SESSION_KEY=key, AGENTCREW_SERVER_URL_RESOLVED=SERVER, XDG_CONFIG_HOME=XDG + "/c", XDG_STATE_HOME=XDG + "/s", XDG_CACHE_HOME=XDG + "/k")
+        return subprocess.run([BIN, "hook", "settled"], input=json.dumps(event), env=env, text=True, capture_output=True).stdout
+
+    def relayed(code, preview):
+        b.send({"jsonrpc": "2.0", "method": "notifications/claude/channel/permission_request", "params": {"request_id": code, "tool_name": "Bash", "description": "Run shell command", "input_preview": preview}})
+        time.sleep(1.5)
+        posts = api("GET", f"/channels/{ch}/posts?per_page=1")
+        return posts["posts"][posts["order"][0]]["id"]
+
+    def withdrawn(post_id):
+        return wait_for(lambda: ask_of(post_id).get("closed_reason") == "answered_elsewhere", 8)
+
+    allowed, refused = relayed("defgh", '{ "command": "make test" }'), relayed("efghi", '{ "command": "make deploy" }')
+    out = hook({"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {"command": "make test"}, "tool_response": {"stdout": "ok"}})
+    check("a request the terminal allowed has its buttons taken down once the call has run", withdrawn(allowed) and out == "", (ask_of(allowed), out))
+    check("and the request beside it is left alone", not ask_of(refused).get("closed"), ask_of(refused))
+    api("POST", "/posts", {"channel_id": ch, "message": "yes defgh"})
+    check("a reply that comes after that approves nothing", b.note(3) is None)
+    hook({"hook_event_name": "UserPromptSubmit", "prompt": "next"})
+    check("a request the terminal refused comes down when the next turn begins", withdrawn(refused), ask_of(refused))
+
     b.send({"jsonrpc": "2.0", "method": "notifications/claude/channel/permission_request", "params": {"request_id": "cdefg", "tool_name": "Bash", "description": "Run shell command", "input_preview": "ls"}})
     time.sleep(1.5)
     text, err = b.tool("ask_owner", question="?", options=["yes cdefg", "no cdefg"])

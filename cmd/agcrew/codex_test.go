@@ -1,10 +1,12 @@
 package main
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/bridge"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
 )
 
@@ -53,5 +55,31 @@ func TestChannelTag(t *testing.T) {
 	}
 	if strings.Count(tag, "</channel>") != 1 || !strings.HasSuffix(tag, "\n</channel>") {
 		t.Errorf("a closing tag in the body must not end the tag early: %s", tag)
+	}
+}
+
+func TestCodexQuestionsAreReadAndAnswered(t *testing.T) {
+	params := `{"threadId":"t","turnId":"u","itemId":"i","isBlocking":true,"questions":[
+		{"id":"database","header":"資料庫","question":"用哪一種？","isOther":true,"isSecret":false,
+		 "options":[{"label":"PostgreSQL (Recommended)","description":"多人"},{"label":"SQLite","description":"單檔"}]},
+		{"id":"name","header":"名稱","question":"叫什麼？","options":null}]}`
+	questions, ids, ok := codexQuestions("item/tool/requestUserInput", json.RawMessage(params))
+	if !ok || len(questions) != 2 || ids[0] != "database" || ids[1] != "name" {
+		t.Fatalf("questions = %+v, ids = %v, ok = %v", questions, ids, ok)
+	}
+	if q := questions[0]; q.Header != "資料庫" || q.Text != "用哪一種？" || len(q.Options) != 2 || q.Options[1].Label != "SQLite" || q.Options[0].Description != "多人" {
+		t.Errorf("first question: %+v", q)
+	}
+	out, _ := json.Marshal(codexAnswers(ids, questions, []bridge.QuestionAnswer{{Picked: []int{1}}, {Typed: "atlas"}}))
+	if string(out) != `{"answers":{"database":{"answers":["SQLite"]},"name":{"answers":["atlas"]}}}` {
+		t.Errorf("response = %s", out)
+	}
+	// A secret is not put in the chat (Article 3), and nothing else is a question.
+	secret := `{"questions":[{"id":"token","header":"h","question":"API key?","isSecret":true}]}`
+	if _, _, ok := codexQuestions("item/tool/requestUserInput", json.RawMessage(secret)); ok {
+		t.Errorf("a secret question would be relayed")
+	}
+	if _, _, ok := codexQuestions("item/commandExecution/requestApproval", json.RawMessage(params)); ok {
+		t.Errorf("an approval was read as a question")
 	}
 }

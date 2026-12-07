@@ -290,3 +290,93 @@ func TestAskOwnerPostsTheOptionsAsButtons(t *testing.T) {
 		t.Errorf("a refused question was posted anyway")
 	}
 }
+
+func TestTypingInsteadOfPressingTakesTheButtonsDown(t *testing.T) {
+	b, s := newAskBridge(t)
+	ask := func(thread string) string {
+		t.Helper()
+		raw, _ := json.Marshal(map[string]any{"question": "?", "options": []string{"a", "b"}, "thread_id": thread})
+		if _, err := b.toolAskOwner(context.Background(), raw); err != nil {
+			t.Fatal(err)
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return fmt.Sprintf("p%d", len(s.created))
+	}
+	n := 0
+	says := func(text, thread, question string) {
+		n++
+		post := &chat.Post{ID: fmt.Sprintf("o%d", n), ChannelID: "owner-dm", UserID: "owner", RootID: thread, Message: text, CreateAt: time.Now().Add(time.Duration(n) * time.Minute).UnixMilli()}
+		if question != "" {
+			post.Props = map[string]any{"agentcrew": map[string]any{"answer": map[string]any{"post_id": question, "selected": []any{0.0}}}}
+		}
+		b.deliverMu.Lock()
+		defer b.deliverMu.Unlock()
+		b.deliver(context.Background(), post, "D")
+	}
+	closed := func(id string) bool {
+		// Closing runs beside the delivery.
+		for range 40 {
+			s.mu.Lock()
+			props, ok := s.patched[id]
+			s.mu.Unlock()
+			if ok {
+				got := askOf(map[string]any{"props": props})
+				if got["closed"] != true || got["closed_reason"] != "answered_in_text" {
+					t.Errorf("%s closed as %v", id, got)
+				}
+				return true
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+		return false
+	}
+
+	// Pressed: the server marked it, there is nothing to take down.
+	pressed := ask("")
+	says("a", pressed, pressed)
+	// Typed under the question itself, and typed in the conversation the
+	// questions were asked in.
+	under, first, second := ask(""), ask(""), ask("")
+	says("用第一個", under, "")
+	if !closed(under) {
+		t.Errorf("a typed reply under the question left its buttons up")
+	}
+	s.mu.Lock()
+	early := len(s.patched)
+	s.mu.Unlock()
+	if early != 1 {
+		t.Errorf("a reply under one question closed %d", early)
+	}
+	says("都選 a", "", "")
+	if !closed(first) || !closed(second) {
+		t.Errorf("a typed message left the questions asked before it open")
+	}
+	if closed(pressed) {
+		t.Errorf("a pressed question was closed again")
+	}
+
+	// A question asked in a thread is spoken to in that thread, not by
+	// what the owner says elsewhere.
+	inThread := ask(under)
+	says("另外一件事", "", "")
+	if closed(inThread) {
+		t.Fatalf("a message in the main conversation closed a question asked in a thread")
+	}
+	// It is remembered across a restart of the bridge.
+	if kept := loadState(b.opt.Config.ServerURL, "k").Asks; len(kept) != 1 || kept[0].PostID != inThread || kept[0].Thread != under {
+		t.Errorf("open questions on disk: %+v", kept)
+	}
+	says("那就 b", under, "")
+	if !closed(inThread) {
+		t.Errorf("a typed reply in the thread left the question asked there open")
+	}
+
+	// A verdict on a tool call is not an answer to a choice.
+	waiting := ask("")
+	b.askOwner(context.Background(), "abcde", Approval{Tool: "Bash"}, func(bool) {})
+	says("yes abcde", "", "")
+	if closed(waiting) {
+		t.Errorf("approving a tool call closed a question")
+	}
+}

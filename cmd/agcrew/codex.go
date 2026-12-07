@@ -223,13 +223,28 @@ func cmdCodex(args []string) error {
 	}, func(c *codex.Client, id json.RawMessage, method string, params json.RawMessage) {
 		// Approvals reach every client, the terminal UI included, and the
 		// first answer counts. They go to the owner in the DM as well.
+		askCtx, askCancel := context.WithCancel(ctx)
+		defer askCancel()
+		key := string(id)
+		if questions, ids, ok := codexQuestions(method, params); ok {
+			// The model's own question to its user, which it asks in plan
+			// mode. It reaches every client as well.
+			asks.add(key, askCancel)
+			defer asks.remove(key)
+			answers, answered := b.AskQuestions(askCtx, "Codex", questions)
+			if !answered {
+				return
+			}
+			logf("question %s answered in chat", key)
+			if err := c.Respond(id, codexAnswers(ids, questions, answers)); err != nil {
+				logf("question %s not answered: %v", key, err)
+			}
+			return
+		}
 		approval, ok := asks.approval(method, params)
 		if !ok {
 			return
 		}
-		askCtx, askCancel := context.WithCancel(ctx)
-		defer askCancel()
-		key := string(id)
 		asks.add(key, askCancel)
 		defer asks.remove(key)
 		allow, answered := b.AskOwner(askCtx, approval)
@@ -375,6 +390,52 @@ func (a *codexAsks) notified(method string, params json.RawMessage) {
 		a.changes[p.Item.ID] = sb.String()
 		a.mu.Unlock()
 	}
+}
+
+// codexQuestions reads the questions the model asks its user with
+// request_user_input, and their ids in order. ok is false for any other
+// request, and for one that asks for a secret: that is not relayed, and
+// stays with the terminal UI (Article 3).
+func codexQuestions(method string, params json.RawMessage) (questions []bridge.Question, ids []string, ok bool) {
+	if method != "item/tool/requestUserInput" {
+		return nil, nil, false
+	}
+	var p struct {
+		Questions []struct {
+			ID       string `json:"id"`
+			Header   string `json:"header"`
+			Question string `json:"question"`
+			IsSecret bool   `json:"isSecret"`
+			Options  []struct {
+				Label       string `json:"label"`
+				Description string `json:"description"`
+			} `json:"options"`
+		} `json:"questions"`
+	}
+	if json.Unmarshal(params, &p) != nil || len(p.Questions) == 0 {
+		return nil, nil, false
+	}
+	for _, q := range p.Questions {
+		if q.IsSecret || q.ID == "" {
+			return nil, nil, false
+		}
+		question := bridge.Question{Header: q.Header, Text: q.Question}
+		for _, o := range q.Options {
+			question.Options = append(question.Options, bridge.QuestionOption{Label: o.Label, Description: o.Description})
+		}
+		questions, ids = append(questions, question), append(ids, q.ID)
+	}
+	return questions, ids, true
+}
+
+// codexAnswers is the response to request_user_input: the answers by the
+// id of their question.
+func codexAnswers(ids []string, questions []bridge.Question, answers []bridge.QuestionAnswer) map[string]any {
+	byID := map[string]any{}
+	for i, id := range ids {
+		byID[id] = map[string]any{"answers": answers[i].Labels(questions[i])}
+	}
+	return map[string]any{"answers": byID}
 }
 
 // approval is how a request from Codex is shown to the owner; ok is false

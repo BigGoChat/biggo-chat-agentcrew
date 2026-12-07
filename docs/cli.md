@@ -39,6 +39,7 @@ Grok 與 opencode 只支援互動式介面：`grok -p` 這類單次執行、`--f
 |---|---|---|---|---|---|
 | agent 忙碌時收到訊息 | 排到下一輪 | 併入正在跑的那一輪 | 排到下一輪 | 排到下一輪 | 排到下一輪 |
 | 轉到聊天室的核准 | Claude Code 詢問的核准 | 執行指令、修改檔案 | 全部 | 全部 | 權限詢問：執行指令、工作區外的檔案、MCP 工具等 |
+| CLI 自己的選擇題 | 不出現在終端機，助理改用 `ask_owner` 問你 | 轉到私訊，你的答案交回 Codex | 轉到私訊，你的答案交回 Grok | 轉到私訊，你的答案交回 opencode | 轉到私訊，你的答案交回 Antigravity CLI |
 | 拒絕之後 | agent 繼續這一輪 | agent 繼續這一輪 | 整輪取消，不會回覆 | 整輪結束，不會回覆 | agent 繼續這一輪 |
 | agentcrew 自己的工具 | 照 Claude Code 的權限設定 | 自動核准 | 自動核准 | 自動核准 | 自動核准 |
 | 清除記憶 | `/clear` | `/new` | `/clear`、`/new` | `/new` | `/clear` |
@@ -58,7 +59,8 @@ Codex、Grok、opencode、Antigravity CLI 清除記憶之後，要等你在新�
 - Claude Code 的 channel 是 research preview：只能用在互動式 session，每次啟動要確認一次。
 - Claude Code 不回報 channel 事件是否送達。啟動後 agentcrew 會等它就緒才送出積壓的訊息；若它在那之後丟掉事件，agentcrew 無從得知。
 - Codex 只轉送「執行指令」與「修改檔案」的核准；權限提升、MCP 的詢問等其他請求只在終端機上。
-- Antigravity CLI 只轉送權限詢問（執行指令、讀寫工作區外的檔案、MCP 工具等）；agent 向你提問、MCP server 要你填的表單、子 agent 的核准只在終端機上。
+- Antigravity CLI 只轉送權限詢問（執行指令、讀寫工作區外的檔案、MCP 工具等）與 agent 向你提的選擇題；MCP server 要你填的表單、子 agent 的核准只在終端機上。
+- CLI 自己的選擇題：用 `agcrew claude` 開的 session 裡，Claude Code 內建的選擇題不會出現在終端機，助理會改在聊天室問你。Codex 的模型只在規劃模式使用提問工具，標成機密的題目不轉送。opencode 2.x 只轉送模型提問的表單，而且每一欄都要是文字或選項；其他表單留在終端機。
 - Antigravity CLI 只能接續用 `agcrew agy` 啟動過的對話；其他對話的 agent 用不了 agentcrew 的工具，所以直接拒絕。
 - Antigravity CLI 改版後，agentcrew 可能要跟著調整；實測過的版本見[安裝需求](setup.md#需求)。
 - 模型要自己呼叫 `reply` 才回得到聊天室。較小的本地模型有時把答案印在終端機就結束，提醒一次後才會用 `reply`。

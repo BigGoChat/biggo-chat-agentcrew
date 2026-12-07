@@ -80,6 +80,9 @@ type Bridge struct {
 	// that the bridge does not ask again for every message.
 	noReceipts  bool
 	permissions map[string]*pendingApproval
+	// questions are the CLI's own questions relayed to the owner, by the
+	// post each was asked in (see question.go).
+	questions map[string]*pendingQuestion
 	// edits is the edit_at last seen for a post, see textEdited.
 	edits map[string]int64
 
@@ -111,6 +114,7 @@ func New(opt Options) *Bridge {
 		rooms:       map[string]roomInfo{},
 		channelKind: map[string]string{},
 		permissions: map[string]*pendingApproval{},
+		questions:   map[string]*pendingQuestion{},
 		edits:       map[string]int64{},
 	}
 	if opt.SessionKey != "" && opt.Config.ServerURL != "" {
@@ -339,8 +343,11 @@ func (b *Bridge) Member(wait time.Duration) (*chat.Member, error) {
 // The agent keeps its identity across /clear but forgets what was said; the
 // marker tells the owner so, and tells the agent where its memory stops.
 func (b *Bridge) watchCleared(ctx context.Context) {
-	// A marker left over from an earlier run says nothing about this one.
+	// A marker left over from an earlier run says nothing about this one,
+	// and neither does what hooks reported to it.
 	takeCleared(b.opt.Config.ServerURL, b.opt.SessionKey)
+	takeSettled(b.opt.Config.ServerURL, b.opt.SessionKey)
+	b.syncAsking()
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -348,6 +355,8 @@ func (b *Bridge) watchCleared(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			b.settle(takeSettled(b.opt.Config.ServerURL, b.opt.SessionKey))
+			b.syncAsking()
 			if !takeCleared(b.opt.Config.ServerURL, b.opt.SessionKey) {
 				continue
 			}
@@ -667,6 +676,13 @@ func (b *Bridge) deliver(ctx context.Context, post *chat.Post, channelType strin
 	}
 
 	if role == "owner" && channelType == "D" && (ownerDM == "" || post.ChannelID == ownerDM) {
+		if b.answerQuestion(post) {
+			if err := b.state.seen(post.ChannelID, post.ID, post.CreateAt, true); err != nil {
+				b.opt.Log("saving state failed: %v", err)
+			}
+			go b.receipt(post.ID)
+			return
+		}
 		if m := permissionReply.FindStringSubmatch(post.Message); m != nil {
 			question := answerTo(post)
 			if pending := b.takePermission(strings.ToLower(m[2]), question); pending != nil {
@@ -732,6 +748,9 @@ func (b *Bridge) deliver(ctx context.Context, post *chat.Post, channelType strin
 	}
 	b.state.clearNotices(len(w.notices))
 	b.noteEdit(post)
+	if role == "owner" {
+		b.ownerSpoke(post)
+	}
 	if channelType == "G" {
 		// Handed over once: the agent has now been shown all of it.
 		b.state.forgetUnseen(post.ChannelID, nil, true)
@@ -1031,6 +1050,10 @@ type pendingApproval struct {
 	expires time.Time
 	postID  string
 	answer  func(allow bool)
+	// What was asked and when, to tell from a hook's report whether the
+	// terminal has dealt with it (see settled.go).
+	tool, input string
+	asked       time.Time
 }
 
 // takePermission removes and returns the request with this code, if it is
@@ -1042,6 +1065,7 @@ type pendingApproval struct {
 // comes from options an agent wrote, and reading like a verdict must not
 // make it one (Article 2).
 func (b *Bridge) takePermission(code, question string) *pendingApproval {
+	defer b.syncAsking()
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	pending, ok := b.permissions[code]
@@ -1079,7 +1103,7 @@ func (b *Bridge) askOwner(ctx context.Context, code string, a Approval, answer f
 		}
 	}
 	expires := now.Add(permissionWait)
-	pending := &pendingApproval{expires: expires, answer: answer}
+	pending := &pendingApproval{expires: expires, answer: answer, tool: a.Tool, input: a.Input, asked: now}
 	b.permissions[code] = pending
 	b.mu.Unlock()
 
@@ -1106,6 +1130,7 @@ func (b *Bridge) askOwner(ctx context.Context, code string, a Approval, answer f
 	b.mu.Lock()
 	pending.postID = post.ID
 	b.mu.Unlock()
+	b.syncAsking()
 	return post.ID
 }
 
@@ -1168,15 +1193,9 @@ func (b *Bridge) AskOwner(ctx context.Context, a Approval) (allow, answered bool
 	default:
 	}
 	if open && ctx.Err() != nil {
-		b.closeAsk(postID, "answered_elsewhere")
-		noteCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		if ownerDM := b.resolveOwner(noteCtx); ownerDM != "" {
-			if _, err := b.client.CreatePost(noteCtx, ownerDM, "已在終端機上回答，不必再回覆這則。", postID, nil); err != nil {
-				b.opt.Log("note on answered request not posted: %v", err)
-			}
-		}
+		b.answeredAtTerminal(postID)
 	}
+	b.syncAsking()
 	return false, false
 }
 
