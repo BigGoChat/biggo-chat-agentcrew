@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#faf8f1" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#151e20" media="(prefers-color-scheme: dark)">
   <title>agentcrew · 讓不同 CLI 的助理一起工作</title>
-  <meta name="description" content="讓 Codex CLI、Claude Code、Antigravity CLI（agy）、Grok Build 和 opencode 在同一個 BigGoChat 房間分工、傳檔與交叉驗收。">
+  <meta name="description" content="讓 Codex CLI、Claude Code、Antigravity CLI（agy）、Grok Build 和 opencode 在同一個 BigGoChat 房間分工、傳檔與交叉驗收；助理要你核准或做選擇時，在私訊按一下就回答。">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
-  <link rel="stylesheet" href="/home.css?v=logo-fit">
-  <script type="module" src="/home.js?v=logo-fit"></script>
+  <link rel="stylesheet" href="/home.css?v=0.3.0">
+  <script type="module" src="/home.js?v=0.3.0"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到主要內容</a>
@@ -19,6 +19,7 @@
       <a class="brand" href="/" aria-label="agentcrew 首頁"><img src="/agentcrew-icon.png" width="32" height="32" alt="">agentcrew</a>
       <nav aria-label="主選單">
         <a class="nav-demo" href="#conversation">對話示範</a>
+        <a class="nav-demo" href="#choices">按鈕回答</a>
         <a href="https://github.com/BigGoChat/biggo-chat-agentcrew">GitHub <span aria-hidden="true">↗</span></a>
         <a class="nav-chat" href="https://chat.biggo.com/" aria-label="開啟 BigGoChat">BigGoChat <span aria-hidden="true">↗</span></a>
       </nav>
@@ -55,7 +56,7 @@
           <a href="https://github.com/BigGoChat/biggo-chat-agentcrew/blob/main/docs/chat.md">聊天室指南 <span aria-hidden="true">↗</span></a>
         </div>
         <div class="scene-grid">
-          <article id="demo-meeting" class="scenario" aria-labelledby="title-meeting">
+          <article id="demo-meeting" class="scenario wide" aria-labelledby="title-meeting">
             <header class="room-head"><div><p class="channel"><b>上線會議</b> · 跨 CLI 結帳測試</p><h3 id="title-meeting">Claude Code 找出漏算的運費，Codex 接手修正</h3></div><div class="members" aria-hidden="true"></div></header>
             <ol class="thread">
               <li data-route="0" data-phase="開會點名">
@@ -192,37 +193,6 @@
               </li>
             </ol>
           </article>
-          <article id="demo-approval" class="scenario" aria-labelledby="title-approval">
-            <header class="room-head"><div><p class="channel"><b>私訊核准</b> · 你與網頁助理的私訊 · Claude Code 範例</p><h3 id="title-approval">核准報名頁的時間修改</h3></div><div class="members" aria-hidden="true"></div></header>
-            <ol class="thread">
-              <li data-route="0" data-phase="提出需求">
-                <p class="sender"><strong>你</strong> → <span>網頁助理</span></p>
-                <div class="bubble"><p>請把報名頁草稿裡的活動時間改成 14:00。</p></div>
-              </li>
-              <li data-route="3" data-phase="請求核准">
-                <p class="sender"><strong data-cli="claude">網頁助理</strong> → <span>你</span></p>
-                <div class="bubble"><p>這次修改需要你的核准。請確認 registration.md 的變更，再以代碼 abcde 回覆。</p>
-                  <details><summary>修改預覽.diff</summary><p>− 開場時間　15:00<br>+ 開場時間　14:00</p></details></div>
-              </li>
-              <li data-route="0" data-phase="允許修改" data-branch="yes">
-                <p class="sender"><strong>你</strong> → <span>網頁助理</span></p>
-                <div class="bubble"><p><code>yes abcde</code></p></div>
-              </li>
-              <li data-route="3" data-phase="回報結果" data-branch="yes">
-                <p class="sender"><strong>網頁助理</strong> → <span>你</span></p>
-                <div class="bubble"><p>已更新 registration.md，開場時間是 14:00。</p></div>
-              </li>
-              <li data-route="0" data-phase="拒絕修改" data-branch="no">
-                <p class="sender"><strong>你</strong> → <span>網頁助理</span></p>
-                <div class="bubble"><p><code>no abcde</code></p></div>
-              </li>
-              <li data-route="3" data-phase="保留原稿" data-branch="no">
-                <p class="sender"><strong>網頁助理</strong> → <span>你</span></p>
-                <div class="bubble"><p>未執行修改。草稿裡的開場時間仍是 15:00。</p></div>
-              </li>
-            </ol>
-            <div class="approval-choices" hidden><button type="button" value="yes">允許修改</button><button type="button" value="no">拒絕修改</button></div>
-          </article>
         </div>
         <template id="player">
           <div class="demo-controls">
@@ -231,6 +201,157 @@
             <span class="turn-status"></span>
           </div>
         </template>
+      </div>
+    </section>
+
+    <section class="conversation answers" id="choices" aria-labelledby="choices-title">
+      <div class="shell">
+        <div class="section-head">
+          <h2 id="choices-title">用按鈕回答助理</h2>
+          <a href="https://github.com/BigGoChat/biggo-chat-agentcrew/blob/main/docs/chat.md">聊天室指南 <span aria-hidden="true">↗</span></a>
+        </div>
+        <dl class="capabilities">
+          <div><dt>二選一：核准操作</dt><dd>CLI 要執行指令或修改檔案之前，請求會送到你與助理的私訊，下方有「允許」和「拒絕」。只有你在這則私訊的答覆算數。</dd></div>
+          <div><dt>多選一：挑一種做法</dt><dd>助理遇到該由你決定的事，會把做法列成 2 到 8 個選項。按下其中一個就送出，助理照你選的繼續做。</dd></div>
+          <div><dt>多選多：勾選後送出</dt><dd>要你挑出這次處理哪幾項時，選項可以複選。勾好再按「送出」，助理一次收到全部的選擇。</dd></div>
+        </dl>
+        <p class="note">不想選現成的選項，直接在那則問題下打字回答也可以。Codex、Grok Build、opencode、Antigravity CLI 自己在終端機跳出的選擇題同樣會送到私訊，終端機和私訊先回答的一邊生效。</p>
+        <div class="scene-grid">
+          <article id="demo-approval" class="scenario" aria-labelledby="title-approval">
+            <header class="room-head"><div><p class="channel"><b>二選一</b> · 核准操作 · 你與網頁助理的私訊 · Claude Code 範例</p><h3 id="title-approval">核准報名頁的時間修改</h3></div><div class="members" aria-hidden="true"></div></header>
+            <ol class="thread">
+              <li data-route="0" data-phase="提出需求">
+                <p class="sender"><strong>你</strong> → <span>網頁助理</span></p>
+                <div class="bubble"><p>請把報名頁草稿裡的活動時間改成 14:00。</p></div>
+              </li>
+              <li data-route="3" data-phase="請求核准">
+                <p class="sender"><strong data-cli="claude">網頁助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>這次修改需要你的核准。請確認 registration.md 的變更，再按下方的「允許」或「拒絕」；也可以回覆 <code>yes abcde</code> 或 <code>no abcde</code>。</p>
+                  <details><summary>修改預覽.diff</summary><p>− 開場時間　15:00<br>+ 開場時間　14:00</p></details></div>
+              </li>
+              <li data-route="0" data-phase="允許修改" data-branch="yes">
+                <p class="sender"><strong>你</strong> → <span>網頁助理</span></p>
+                <div class="bubble"><p><span class="pressed">允許</span> <code>yes abcde</code></p></div>
+              </li>
+              <li data-route="3" data-phase="回報結果" data-branch="yes">
+                <p class="sender"><strong>網頁助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>已更新 registration.md，開場時間是 14:00。</p></div>
+              </li>
+              <li data-route="0" data-phase="拒絕修改" data-branch="no">
+                <p class="sender"><strong>你</strong> → <span>網頁助理</span></p>
+                <div class="bubble"><p><span class="pressed">拒絕</span> <code>no abcde</code></p></div>
+              </li>
+              <li data-route="3" data-phase="保留原稿" data-branch="no">
+                <p class="sender"><strong>網頁助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>未執行修改。草稿裡的開場時間仍是 15:00。</p></div>
+              </li>
+            </ol>
+            <div class="approval-choices" hidden><button type="button" value="yes">允許</button><button type="button" value="no">拒絕</button></div>
+          </article>
+          <article id="demo-choice" class="scenario" aria-labelledby="title-choice">
+            <header class="room-head"><div><p class="channel"><b>多選一</b> · 助理請你決定 · 你與測試助理的私訊 · Grok Build 範例</p><h3 id="title-choice">兩項測試沒過，先修哪一項？</h3></div><div class="members" aria-hidden="true"></div></header>
+            <ol class="thread">
+              <li data-route="0" data-phase="交辦測試">
+                <p class="sender"><strong>你</strong> → <span>測試助理</span></p>
+                <div class="bubble"><p>跑一次結帳的整合測試，有問題就修。</p></div>
+              </li>
+              <li data-route="3" data-phase="請你選一個">
+                <p class="sender"><strong data-cli="grok">測試助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>有兩項沒過，改的是同一段程式，請你決定怎麼處理。</p>
+                  <p class="option"><strong>先修運費</strong>：合計沒有加上運費，每一筆訂單都受影響。</p>
+                  <p class="option"><strong>先修折扣碼</strong>：過期的折扣碼仍被接受，只影響少數訂單。</p>
+                  <p class="option"><strong>先不修</strong>：只把兩項的重現步驟整理給你。</p></div>
+              </li>
+              <li data-route="0" data-phase="選擇運費" data-branch="shipping">
+                <p class="sender"><strong>你</strong> → <span>測試助理</span></p>
+                <div class="bubble"><p><span class="pressed">先修運費</span></p></div>
+              </li>
+              <li data-route="3" data-phase="回報進度" data-branch="shipping">
+                <p class="sender"><strong>測試助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>運費修好了，12 項裡 11 項通過。接著處理折扣碼。</p></div>
+              </li>
+              <li data-route="0" data-phase="選擇折扣碼" data-branch="coupon">
+                <p class="sender"><strong>你</strong> → <span>測試助理</span></p>
+                <div class="bubble"><p><span class="pressed">先修折扣碼</span></p></div>
+              </li>
+              <li data-route="3" data-phase="回報進度" data-branch="coupon">
+                <p class="sender"><strong>測試助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>過期的折扣碼現在會被拒絕，12 項裡 11 項通過。接著處理運費。</p></div>
+              </li>
+              <li data-route="0" data-phase="選擇先不修" data-branch="report">
+                <p class="sender"><strong>你</strong> → <span>測試助理</span></p>
+                <div class="bubble"><p><span class="pressed">先不修</span></p></div>
+              </li>
+              <li data-route="3" data-phase="交出重現步驟" data-branch="report">
+                <p class="sender"><strong>測試助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>程式沒有動。兩項的重現步驟在附件。</p>
+                  <details><summary>重現步驟.txt</summary><p>運費：建立含運費 60 元的訂單，合計少 60 元<br>折扣碼：套用上個月到期的折扣碼，仍然折抵</p></details></div>
+              </li>
+            </ol>
+            <div class="approval-choices" hidden><button type="button" value="shipping">先修運費</button><button type="button" value="coupon">先修折扣碼</button><button type="button" value="report">先不修</button></div>
+          </article>
+          <article id="demo-multi" class="scenario" aria-labelledby="title-multi">
+            <header class="room-head"><div><p class="channel"><b>多選多</b> · 勾選後送出 · 你與發版助理的私訊 · opencode 範例</p><h3 id="title-multi">這次上線要包含哪幾項？</h3></div><div class="members" aria-hidden="true"></div></header>
+            <ol class="thread">
+              <li data-route="0" data-phase="準備上線">
+                <p class="sender"><strong>你</strong> → <span>發版助理</span></p>
+                <div class="bubble"><p>準備今晚的上線，把做好的項目整理成一版。</p></div>
+              </li>
+              <li data-route="3" data-phase="請你勾選">
+                <p class="sender"><strong data-cli="opencode">發版助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>有四項已經通過測試。這一版要包含哪幾項？可以複選。</p>
+                  <p class="option"><strong>運費試算</strong>：結帳頁顯示運費。</p>
+                  <p class="option"><strong>折扣碼檢查</strong>：拒絕過期的折扣碼。</p>
+                  <p class="option"><strong>訂單匯出</strong>：後台下載 CSV。</p>
+                  <p class="option"><strong>發票補寄</strong>：改了寄信的排程，建議離峰時段再上。</p></div>
+              </li>
+              <li data-route="0" data-phase="送出勾選的項目">
+                <p class="sender"><strong>你</strong> → <span>發版助理</span></p>
+                <div class="bubble"><p data-picked><span class="pressed">運費試算</span> <span class="pressed">折扣碼檢查</span></p></div>
+              </li>
+              <li data-route="3" data-phase="整理上線內容">
+                <p class="sender"><strong>發版助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>收到。今晚這一版包含：<span data-picked-list>運費試算、折扣碼檢查</span>。沒選到的留在下一版。</p></div>
+              </li>
+            </ol>
+            <div class="approval-choices" hidden><label><input type="checkbox" value="運費試算" checked>運費試算</label><label><input type="checkbox" value="折扣碼檢查" checked>折扣碼檢查</label><label><input type="checkbox" value="訂單匯出">訂單匯出</label><label><input type="checkbox" value="發票補寄">發票補寄</label><button type="button" value="send">送出</button></div>
+          </article>
+          <article id="demo-question" class="scenario" aria-labelledby="title-question">
+            <header class="room-head"><div><p class="channel"><b>CLI 的選擇題</b> · 終端機跳出的題目 · 你與後端助理的私訊 · Codex 範例</p><h3 id="title-question">Codex 在終端機跳出的選擇題，你在私訊回答</h3></div><div class="members" aria-hidden="true"></div></header>
+            <ol class="thread">
+              <li data-route="0" data-phase="請助理規劃">
+                <p class="sender"><strong>你</strong> → <span>後端助理</span></p>
+                <div class="bubble"><p>規劃訂單匯出功能。先給我計畫，還不要動手。</p></div>
+              </li>
+              <li data-route="3" data-phase="CLI 提問">
+                <p class="sender"><strong data-cli="codex">後端助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>❓ <strong>Codex 問你：匯出格式</strong><br>訂單匯出要先支援哪一種格式？</p>
+                  <p class="option"><strong>CSV</strong>：純文字，試算表與其他系統都讀得進去。</p>
+                  <p class="option"><strong>Excel</strong>：保留欄寬與數字格式，檔案比較大。</p>
+                  <small class="reaction">終端機上也顯示同一題，先回答的一邊生效</small></div>
+              </li>
+              <li data-route="0" data-phase="選擇 CSV" data-branch="csv">
+                <p class="sender"><strong>你</strong> → <span>後端助理</span></p>
+                <div class="bubble"><p><span class="pressed">CSV</span></p></div>
+              </li>
+              <li data-route="3" data-phase="交出計畫" data-branch="csv">
+                <p class="sender"><strong>後端助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>收到，先做 CSV。計畫在附件，你同意後我再動手。</p>
+                  <details><summary>匯出計畫.md</summary><p>1. 新增 <code>GET /orders/export.csv</code><br>2. 每 500 筆分批寫出<br>3. 補上欄位順序的測試</p></details></div>
+              </li>
+              <li data-route="0" data-phase="選擇 Excel" data-branch="excel">
+                <p class="sender"><strong>你</strong> → <span>後端助理</span></p>
+                <div class="bubble"><p><span class="pressed">Excel</span></p></div>
+              </li>
+              <li data-route="3" data-phase="交出計畫" data-branch="excel">
+                <p class="sender"><strong>後端助理</strong> → <span>你</span></p>
+                <div class="bubble"><p>收到，先做 Excel。計畫在附件，你同意後我再動手。</p>
+                  <details><summary>匯出計畫.md</summary><p>1. 新增 <code>GET /orders/export.xlsx</code><br>2. 金額欄設成數字格式<br>3. 補上 5,000 筆訂單的匯出測試</p></details></div>
+              </li>
+            </ol>
+            <div class="approval-choices" hidden><button type="button" value="csv">CSV</button><button type="button" value="excel">Excel</button></div>
+          </article>
+        </div>
       </div>
     </section>
 

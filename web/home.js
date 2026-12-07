@@ -46,6 +46,27 @@ function mountScenario(scenario) {
     }
   }
 
+  // A question with several answers: what is ticked becomes the answer,
+  // and the reply names it.
+  const boxes = choices ? [...choices.querySelectorAll('input')] : [];
+  function fillPicked() {
+    const picked = boxes.filter(box => box.checked).map(box => box.value);
+    for (const slot of scenario.querySelectorAll('[data-picked]')) {
+      slot.replaceChildren(...picked.flatMap((label, index) => {
+        const chip = document.createElement('span');
+        chip.className = 'pressed';
+        chip.textContent = label;
+        return index ? [' ', chip] : [chip];
+      }));
+    }
+    for (const slot of scenario.querySelectorAll('[data-picked-list]')) slot.textContent = picked.join('、');
+    choices.querySelector('button').disabled = !picked.length;
+  }
+  if (boxes.length) {
+    choices.addEventListener('change', fillPicked);
+    fillPicked();
+  }
+
   const typing = document.createElement('li');
   const typingText = document.createElement('span');
   typing.className = 'typing';
@@ -111,7 +132,8 @@ function mountScenario(scenario) {
 
   function restart(replay = false) {
     for (const detail of scenario.querySelectorAll('details[open]')) detail.open = false;
-    buildSequence('yes');
+    // The first choice is the one that plays by itself.
+    buildSequence(choices?.querySelector('button').value);
     paused = preference.matches && !replay;
     position = paused ? turns.length - 1 : 0;
     showTurn();
