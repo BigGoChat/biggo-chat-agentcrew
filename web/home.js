@@ -20,7 +20,6 @@ function mountScenario(scenario) {
   scenario.append(document.querySelector('#player').content.cloneNode(true));
   const thread = scenario.querySelector('.thread');
   const playback = scenario.querySelector('.playback');
-  const choices = scenario.querySelector('.approval-choices');
   const sequence = scenario.querySelector('.sequence');
   const status = scenario.querySelector('.turn-status');
   let turns, timer;
@@ -46,25 +45,33 @@ function mountScenario(scenario) {
     }
   }
 
-  // A question with several answers: what is ticked becomes the answer,
-  // and the reply names it.
-  const boxes = choices ? [...choices.querySelectorAll('input')] : [];
+  // A question the owner answers with buttons or boxes under it, as the
+  // chat draws them: they stay there afterwards, with the answer marked.
+  const ask = scenario.querySelector('.ask');
+  const askTurn = ask?.closest('li');
+  const options = ask ? [...ask.querySelectorAll('.ask-options button')] : [];
+  const boxes = ask ? [...ask.querySelectorAll('input')] : [];
+  const submit = ask?.querySelector('.ask-submit');
+  let branch = options[0]?.value;
+
+  // What is ticked becomes the answer, one option to a line, and the reply
+  // names it. With nothing ticked the demo's own answer is used.
   function fillPicked() {
+    if (!boxes.length) return;
+    if (!boxes.some(box => box.checked)) for (const box of boxes) box.checked = 'default' in box.dataset;
     const picked = boxes.filter(box => box.checked).map(box => box.value);
     for (const slot of scenario.querySelectorAll('[data-picked]')) {
-      slot.replaceChildren(...picked.flatMap((label, index) => {
-        const chip = document.createElement('span');
-        chip.className = 'pressed';
-        chip.textContent = label;
-        return index ? [' ', chip] : [chip];
-      }));
+      slot.replaceChildren(...picked.flatMap((label, index) => index ? [document.createElement('br'), label] : [label]));
     }
     for (const slot of scenario.querySelectorAll('[data-picked-list]')) slot.textContent = picked.join('、');
-    choices.querySelector('button').disabled = !picked.length;
   }
-  if (boxes.length) {
-    choices.addEventListener('change', fillPicked);
+
+  function answer(value = branch) {
+    branch = value;
     fillPicked();
+    buildSequence(branch);
+    position = turns.indexOf(askTurn) + 1;
+    showTurn(true);
   }
 
   const typing = document.createElement('li');
@@ -94,10 +101,14 @@ function mountScenario(scenario) {
     playback.textContent = next ? (paused ? '繼續播放' : '暫停播放') : '重新播放';
     typing.hidden = !next || paused || !inView || document.hidden;
     if (typing.hidden) return;
-    typingText.textContent = sender(next) + '正在輸入…';
+    // At a question the demo waits a little longer for the visitor to
+    // answer, then answers by itself.
+    const asking = turns[position] === askTurn;
+    typingText.textContent = asking ? '換你回答，按按看' : sender(next) + '正在輸入…';
     const message = turns[position].querySelector('.bubble > p').textContent;
-    const readingTime = Math.min(2200, Math.max(1300, 800 + message.length * 25));
+    const readingTime = asking ? 4500 : Math.min(2200, Math.max(1300, 800 + message.length * 25));
     timer = setTimeout(() => {
+      if (asking) return answer();
       position++;
       showTurn(true);
     }, readingTime);
@@ -114,10 +125,24 @@ function mountScenario(scenario) {
       button.setAttribute('aria-current', Number(button.value) === position ? 'step' : 'false');
     }
     status.textContent = (position + 1) + ' / ' + turns.length;
-    if (choices) {
-      const choiceFocused = choices.contains(document.activeElement);
-      choices.hidden = position !== 1;
-      if (choiceFocused && choices.hidden) playback.focus({preventScroll: true});
+    if (ask) {
+      const answered = position > turns.indexOf(askTurn);
+      if (answered) fillPicked();
+      const focused = ask.contains(document.activeElement);
+      for (const option of options) {
+        const selected = answered && option.value === branch;
+        option.disabled = answered;
+        option.classList.toggle('selected', selected);
+        if (answered) option.setAttribute('aria-pressed', selected);
+        else option.removeAttribute('aria-pressed');
+      }
+      for (const box of boxes) box.disabled = answered;
+      if (submit) {
+        submit.hidden = answered;
+        submit.disabled = !boxes.some(box => box.checked);
+      }
+      ask.querySelector('.ask-note').hidden = !answered;
+      if (focused && answered) playback.focus({preventScroll: true});
     }
     const verified = thread.querySelector('.verified');
     if (verified) verified.hidden = position !== turns.length - 1;
@@ -132,9 +157,12 @@ function mountScenario(scenario) {
 
   function restart(replay = false) {
     for (const detail of scenario.querySelectorAll('details[open]')) detail.open = false;
-    // The first choice is the one that plays by itself.
-    buildSequence(choices?.querySelector('button').value);
+    // The first option is the one that plays by itself.
+    branch = options[0]?.value;
+    for (const box of boxes) box.checked = false;
     paused = preference.matches && !replay;
+    if (paused) fillPicked();
+    buildSequence(branch);
     position = paused ? turns.length - 1 : 0;
     showTurn();
     thread.scrollTop = 0;
@@ -152,12 +180,18 @@ function mountScenario(scenario) {
     position = Number(button.value);
     showTurn();
   });
-  choices?.addEventListener('click', event => {
+  ask?.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
-    buildSequence(button.value);
-    position++;
-    showTurn(true);
+    // The visitor answered: let the reply come.
+    paused = false;
+    answer(button.value);
+  });
+  ask?.addEventListener('change', () => {
+    // Ticking a box is the visitor taking over: the demo stops answering.
+    paused = true;
+    submit.disabled = !boxes.some(box => box.checked);
+    refreshPlayback();
   });
   scenario.addEventListener('toggle', event => {
     if (event.target.matches('details[open]')) {
