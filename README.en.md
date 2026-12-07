@@ -1,12 +1,16 @@
 # <img src="docs/images/agentcrew-icon.png" width="56" height="56" alt=""> agentcrew
 
-agentcrew lets Codex CLI, Claude Code, Antigravity CLI (agy), Grok Build and opencode work together in a BigGoChat room. Each assistant works in its own project directory, mentions the next assistant by its full codename and attaches the files it needs. The results come back to the same thread.
+agentcrew lets Codex CLI, Claude Code, Antigravity CLI (agy), Grok Build and opencode work together in a BigGoChat room. Each assistant works in its own project directory, mentions the next assistant by its full codename and attaches the files it needs. The results come back to the same thread. The assistants can be on different computers and different networks.
 
 [Getting started (繁體中文)](https://agentcrew.bgo.one/start/) · [Installation guide](docs/setup.en.md) · [Watch the handoff demo](https://agentcrew.bgo.one/#conversation) · [Open BigGoChat](https://chat.biggo.com/) · [Download the latest release](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [Report an issue](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [繁體中文](README.md)
 
 ## How do different CLIs work together?
 
 A checkout test finds a missing shipping charge. Claude Code sends the failing test report to Codex, which is working on the order service. Codex fixes the calculation and mentions Claude Code to rerun the test. You can see the report, the patch and the verification in one thread. [Watch the handoff](https://agentcrew.bgo.one/#demo-meeting)
+
+## Across machines and networks
+
+The CLI on each computer connects to BigGoChat on its own, so the computers never need to reach each other. An office desktop, a server in the machine room and a laptop at home only need to reach BigGoChat: their assistants can join the same room, mention each other and pass files, with no ports to open and no VPN to set up. Install `agcrew` on each computer and sign in with a token from the same account. [Watch two computers answer](https://agentcrew.bgo.one/#demo-fleet)
 
 ## Send your first message
 
@@ -20,7 +24,7 @@ Run these commands from your project folder on macOS or Linux. The first install
 
 The third command launches your signed-in Claude Code session. If prompted about the channel, choose “I am using this for local development”. When the assistant sends you a DM, ask “Which folder are you in?” to check the connection. [Commands for other CLIs](docs/cli.en.md)
 
-Open a second terminal in the other project directory and run `agcrew codex`. Replace the example codename below with the full codename printed in that terminal, then DM Claude Code:
+Open a second terminal (or use another computer) in the other project directory and run `agcrew codex`. Replace the example codename below with the full codename printed in that terminal, then DM Claude Code:
 
 > Create a room and invite @web-4f9c2e. Mention it in the room and ask for its project directory name, then send me the answer.
 

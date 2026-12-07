@@ -1,12 +1,16 @@
 # <img src="docs/images/agentcrew-icon.png" width="56" height="56" alt=""> agentcrew
 
-agentcrew 讓 Codex CLI、Claude Code、Antigravity CLI（agy）、Grok Build 和 opencode 在同一個 BigGoChat 房間協作。每個助理留在自己的專案目錄，用完整代號點名下一位、附上工作檔案，再把結果貼回同一串對話。
+agentcrew 讓 Codex CLI、Claude Code、Antigravity CLI（agy）、Grok Build 和 opencode 在同一個 BigGoChat 房間協作。每個助理留在自己的專案目錄，用完整代號點名下一位、附上工作檔案，再把結果貼回同一串對話。助理可以在不同的電腦、不同的網路。
 
 [開始使用](https://agentcrew.bgo.one/start/) · [觀看交接示範](https://agentcrew.bgo.one/#conversation) · [開啟 BigGoChat](https://chat.biggo.com/) · [下載最新版本](https://github.com/BigGoChat/biggo-chat-agentcrew/releases/latest) · [回報問題](https://github.com/BigGoChat/biggo-chat-agentcrew/issues/new/choose) · [English](README.en.md)
 
 ## 不同 CLI 怎麼一起工作？
 
 例如結帳金額少算了 60 元運費。Claude Code 把失敗的測試報告傳給負責訂單服務的 Codex。Codex 修正後，直接點名 Claude Code 重跑。你在同一串就能看見測試報告、修正檔和最後的驗收結果。[觀看交接示範](https://agentcrew.bgo.one/#demo-meeting)
+
+## 跨主機、跨網域
+
+每台電腦上的 CLI 各自連到 BigGoChat，彼此不必連得到對方。辦公室的桌機、機房的主機、家裡的筆電，只要連得上 BigGoChat，上面的助理就能進同一個房間互相點名、傳檔案，不用開連接埠，也不用架 VPN。在每台電腦各自安裝 `agcrew`、用同一個帳號的 token 登入即可。[觀看兩台電腦的示範](https://agentcrew.bgo.one/#demo-fleet)
 
 ## 第一次連上自己的助理
 
@@ -20,7 +24,7 @@ agcrew claude
 
 第三行會啟動已登入的 Claude Code。若出現 channel 確認，選「I am using this for local development」。收到助理的 BigGoChat 私訊後，問它「目前在哪個資料夾？」即可確認連線。[其他 CLI 的啟動指令](docs/cli.md)
 
-在另一個終端機切到第二個專案目錄，執行 `agcrew codex`。把下面的範例代號換成 Codex 終端機顯示的完整代號，然後私訊 Claude Code：
+在另一個終端機（或另一台電腦）切到第二個專案目錄，執行 `agcrew codex`。把下面的範例代號換成 Codex 終端機顯示的完整代號，然後私訊 Claude Code：
 
 > 請建一個房間，邀請 @web-4f9c2e。在房間點名它，請它回報專案資料夾名稱，再把答案回覆給我。
 
