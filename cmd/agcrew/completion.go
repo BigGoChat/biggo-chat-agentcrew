@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 )
 
 // The completion scripts. Each completes agcrew's own commands, and
@@ -19,7 +21,7 @@ import (
 // added to one goes into all of them (TestCompletionScripts checks the
 // commands).
 
-const bashCompletion = `# {{name}} 的 bash 補全。在 ~/.bashrc 加上：
+const bashCompletion = `# {{say:about}}
 #   eval "$({{name}} completion bash)"
 _agcrew_complete() {
 	local cur=${COMP_WORDS[COMP_CWORD]} extra=
@@ -54,24 +56,24 @@ _agcrew_complete() {
 complete -F _agcrew_complete {{name}}
 `
 
-const zshCompletion = `# {{name}} 的 zsh 補全。在 ~/.zshrc 加上：
+const zshCompletion = `# {{say:about}}
 #   eval "$({{name}} completion zsh)"
 _agcrew_complete() {
 	local -a commands extra
 	commands=(
-		'login:儲存 agentcrew token'
-		'claude:啟動 Claude Code，並讓這個 session 上線'
-		'codex:啟動 Codex，並讓這個 session 上線'
-		'grok:啟動 Grok Build，並讓這個 session 上線'
-		'opencode:啟動 opencode，並讓這個 session 上線'
-		'agy:啟動 Antigravity CLI，並讓這個 session 上線'
-		'status:顯示目前的設定'
-		'update:升級到最新版本'
-		'version:顯示版本'
-		'completion:印出 shell 的 Tab 補全設定'
+		'login:{{say:login}}'
+		'claude:{{say:launch.claude}}'
+		'codex:{{say:launch.codex}}'
+		'grok:{{say:launch.grok}}'
+		'opencode:{{say:launch.opencode}}'
+		'agy:{{say:launch.agy}}'
+		'status:{{say:status}}'
+		'update:{{say:update}}'
+		'version:{{say:version}}'
+		'completion:{{say:completion}}'
 	)
 	if ((CURRENT == 2)); then
-		_describe -t commands '指令' commands
+		_describe -t commands '{{say:commands}}' commands
 		return
 	fi
 	case $words[2] in
@@ -105,31 +107,63 @@ fi
 compdef _agcrew_complete {{name}}
 `
 
-const fishCompletion = `# {{name}} 的 fish 補全。在 ~/.config/fish/config.fish 加上：
+const fishCompletion = `# {{say:about}}
 #   {{name}} completion fish | source
 complete -c {{name}} -f
-complete -c {{name}} -n __fish_use_subcommand -a login -d '儲存 agentcrew token'
-complete -c {{name}} -n __fish_use_subcommand -a claude -d '啟動 Claude Code，並讓這個 session 上線'
-complete -c {{name}} -n __fish_use_subcommand -a codex -d '啟動 Codex，並讓這個 session 上線'
-complete -c {{name}} -n __fish_use_subcommand -a grok -d '啟動 Grok Build，並讓這個 session 上線'
-complete -c {{name}} -n __fish_use_subcommand -a opencode -d '啟動 opencode，並讓這個 session 上線'
-complete -c {{name}} -n __fish_use_subcommand -a agy -d '啟動 Antigravity CLI，並讓這個 session 上線'
-complete -c {{name}} -n __fish_use_subcommand -a status -d '顯示目前的設定'
-complete -c {{name}} -n __fish_use_subcommand -a update -d '升級到最新版本'
-complete -c {{name}} -n __fish_use_subcommand -a version -d '顯示版本'
-complete -c {{name}} -n __fish_use_subcommand -a completion -d '印出 shell 的 Tab 補全設定'
-complete -c {{name}} -n '__fish_seen_subcommand_from login' -l server -x -d '伺服器的網址'
+complete -c {{name}} -n __fish_use_subcommand -a login -d '{{say:login}}'
+complete -c {{name}} -n __fish_use_subcommand -a claude -d '{{say:launch.claude}}'
+complete -c {{name}} -n __fish_use_subcommand -a codex -d '{{say:launch.codex}}'
+complete -c {{name}} -n __fish_use_subcommand -a grok -d '{{say:launch.grok}}'
+complete -c {{name}} -n __fish_use_subcommand -a opencode -d '{{say:launch.opencode}}'
+complete -c {{name}} -n __fish_use_subcommand -a agy -d '{{say:launch.agy}}'
+complete -c {{name}} -n __fish_use_subcommand -a status -d '{{say:status}}'
+complete -c {{name}} -n __fish_use_subcommand -a update -d '{{say:update}}'
+complete -c {{name}} -n __fish_use_subcommand -a version -d '{{say:version}}'
+complete -c {{name}} -n __fish_use_subcommand -a completion -d '{{say:completion}}'
+complete -c {{name}} -n '__fish_seen_subcommand_from login' -l server -x -d '{{say:server}}'
 complete -c {{name}} -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'
 complete -c {{name}} -n '__fish_seen_subcommand_from claude codex grok opencode agy' -a '(__fish_complete_subcommand)'
-complete -c {{name}} -n '__fish_seen_subcommand_from claude codex grok opencode agy' -l continue -d '接續這個目錄上一次的 session'
-complete -c {{name}} -n '__fish_seen_subcommand_from claude grok agy' -l resume -x -d '接續指定的 session'
-complete -c {{name}} -n '__fish_seen_subcommand_from codex' -a resume -d '接續指定的 session'
-complete -c {{name}} -n '__fish_seen_subcommand_from opencode' -l session -x -d '接續指定的 session'
-complete -c {{name}} -n '__fish_seen_subcommand_from opencode' -l model -x -d '指定模型'
-complete -c {{name}} -n '__fish_seen_subcommand_from agy' -l conversation -x -d '接續指定的對話'
+complete -c {{name}} -n '__fish_seen_subcommand_from claude codex grok opencode agy' -l continue -d '{{say:continue}}'
+complete -c {{name}} -n '__fish_seen_subcommand_from claude grok agy' -l resume -x -d '{{say:resume}}'
+complete -c {{name}} -n '__fish_seen_subcommand_from codex' -a resume -d '{{say:resume}}'
+complete -c {{name}} -n '__fish_seen_subcommand_from opencode' -l session -x -d '{{say:resume}}'
+complete -c {{name}} -n '__fish_seen_subcommand_from opencode' -l model -x -d '{{say:model}}'
+complete -c {{name}} -n '__fish_seen_subcommand_from agy' -l conversation -x -d '{{say:conversation}}'
 `
 
 var completionScripts = map[string]string{"bash": bashCompletion, "zsh": zshCompletion, "fish": fishCompletion}
+
+// rcFiles is where each shell reads its settings from.
+var rcFiles = map[string]string{"bash": "~/.bashrc", "zsh": "~/.zshrc", "fish": "~/.config/fish/config.fish"}
+
+// completionWords is what the scripts say to a person, by the name of the
+// placeholder each goes into ({{say:login}}), in the person's language.
+func completionWords(shell, name string) map[string]string {
+	launch := func(product string) string { return i18n.Tf("Start %s and bring this session online", product) }
+	return map[string]string{
+		"about":           i18n.Tf("%s completion for %s. Add this to %s:", name, shell, rcFiles[shell]),
+		"commands":        i18n.T("commands"),
+		"login":           i18n.T("Save the agentcrew token"),
+		"launch.claude":   launch("Claude Code"),
+		"launch.codex":    launch("Codex"),
+		"launch.grok":     launch("Grok Build"),
+		"launch.opencode": launch("opencode"),
+		"launch.agy":      launch("Antigravity CLI"),
+		"status":          i18n.T("Show the current settings"),
+		"update":          i18n.T("Upgrade to the latest version"),
+		"version":         i18n.T("Show the version"),
+		"completion":      i18n.T("Print the Tab completion setup for a shell"),
+		"server":          i18n.T("URL of the server"),
+		"continue":        i18n.T("Continue the last session in this directory"),
+		"resume":          i18n.T("Continue the given session"),
+		"model":           i18n.T("Choose the model"),
+		"conversation":    i18n.T("Continue the given conversation"),
+	}
+}
+
+// shellWord makes a translation safe where the scripts put it: after a #
+// or between single quotes, in what the shell evaluates.
+var shellWord = strings.NewReplacer("'", "’", `\`, "", "\n", " ", "\r", " ")
 
 var commandName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
@@ -139,18 +173,21 @@ var commandName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 func completionFor(shell, name string) (string, error) {
 	script, ok := completionScripts[shell]
 	if !ok {
-		return "", fmt.Errorf("沒有 %s 的補全，支援的是 bash、zsh、fish", shell)
+		return "", i18n.Errorf("no completion for %s; bash, zsh and fish are supported", shell)
 	}
 	// The name goes into a script that the shell evaluates.
 	if !commandName.MatchString(name) {
 		name = "agcrew"
+	}
+	for key, word := range completionWords(shell, name) {
+		script = strings.ReplaceAll(script, "{{say:"+key+"}}", shellWord.Replace(word))
 	}
 	return strings.ReplaceAll(script, "{{name}}", name), nil
 }
 
 func cmdCompletion(args []string) error {
 	if len(args) != 1 {
-		return errors.New("用法：agcrew completion bash|zsh|fish")
+		return errors.New(i18n.T("usage: agcrew completion bash|zsh|fish"))
 	}
 	script, err := completionFor(args[0], filepath.Base(os.Args[0]))
 	if err != nil {

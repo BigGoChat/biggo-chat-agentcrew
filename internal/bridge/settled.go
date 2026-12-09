@@ -11,6 +11,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 )
 
 // A request relayed to the owner can be answered at the terminal first.
@@ -202,7 +204,7 @@ func (b *Bridge) answeredAtTerminal(postID string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	if ownerDM := b.resolveOwner(ctx); ownerDM != "" {
-		if _, err := b.client.CreatePost(ctx, ownerDM, "已在終端機上回答，不必再回覆這則。", postID, nil); err != nil {
+		if _, err := b.client.CreatePost(ctx, ownerDM, i18n.T("Answered at the terminal; no need to reply to this one."), postID, nil); err != nil {
 			b.opt.Log("note on answered request not posted: %v", err)
 		}
 	}

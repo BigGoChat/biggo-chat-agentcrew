@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -62,7 +63,8 @@ func archiveWith(t *testing.T, name string, content []byte) []byte {
 
 // fakeReleases serves a release the way the site does: `latest` names it,
 // and with no download line there the files are under the site too.
-func fakeReleases(t *testing.T, tag string, files map[string][]byte) *int {
+// More lines of `latest` can be given after the files.
+func fakeReleases(t *testing.T, tag string, files map[string][]byte, lines ...string) *int {
 	t.Helper()
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -70,6 +72,9 @@ func fakeReleases(t *testing.T, tag string, files map[string][]byte) *int {
 		case r.URL.Path == "/cli/latest":
 			hits++
 			fmt.Fprintf(w, "version=%s\n", strings.TrimPrefix(tag, "v"))
+			for _, line := range lines {
+				fmt.Fprintln(w, line)
+			}
 		case strings.HasPrefix(r.URL.Path, "/cli/download/"+tag+"/"):
 			data, ok := files[strings.TrimPrefix(r.URL.Path, "/cli/download/"+tag+"/")]
 			if !ok {
@@ -103,13 +108,16 @@ func TestReadLatest(t *testing.T) {
 		want             Release
 	}{
 		{"files kept elsewhere", "version=0.2.0\r\ndownload=https://files.example.test/releases/download/\r\n", home,
-			Release{"0.2.0", "https://files.example.test/releases/download"}},
+			Release{"0.2.0", "https://files.example.test/releases/download", nil}},
 		{"files under the site, and a line from the future", "# comment\nversion=v0.2.0-rc.1\nminimum=0.1.0\n", home,
-			Release{"0.2.0-rc.1", home + "/download"}},
+			Release{"0.2.0-rc.1", home + "/download", nil}},
 		{"a site without TLS, as in tests", "version=0.2.0\ndownload=http://127.0.0.1:1/d\n", "http://127.0.0.1:1/cli",
-			Release{"0.2.0", "http://127.0.0.1:1/d"}},
+			Release{"0.2.0", "http://127.0.0.1:1/d", nil}},
+		{"the days the releases came out, less those that cannot be read",
+			"version=0.2.0\nreleased.0.2.0=2026-12-01\r\nreleased.0.1.0=2026-11-20\nreleased.0.0.9=soon\nreleased.../x=2026-11-01\nreleased.=2026-11-01\n", home,
+			Release{"0.2.0", home + "/download", map[string]string{"0.2.0": "2026-12-01", "0.1.0": "2026-11-20"}}},
 	} {
-		if got, err := readLatest([]byte(c.file), c.site); err != nil || got != c.want {
+		if got, err := readLatest([]byte(c.file), c.site); err != nil || !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s: %+v, %v", c.name, got, err)
 		}
 	}
@@ -150,6 +158,32 @@ func TestNoticeChecksOnceADay(t *testing.T) {
 	}
 	if got := Known(context.Background(), time.Second); got != "" {
 		t.Fatalf("check is off, known = %q", got)
+	}
+}
+
+func TestNoticeSaysHowFarApartTheReleasesAre(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	t.Setenv(DisableVariable, "")
+	hits := fakeReleases(t, "v0.4.0", nil,
+		"released.0.4.0=2026-12-20", "released.0.3.0=2026-12-20", "released.0.2.0=2026-12-07")
+
+	// Twice: from the site, then from what the first check kept.
+	for range 2 {
+		got := Notice(context.Background(), "0.2.0", false, time.Second)
+		for _, want := range []string{"0.4.0", "0.2.0", "13 days apart", "agcrew update"} {
+			if !strings.Contains(got, want) {
+				t.Fatalf("notice = %q, want %q in it", got, want)
+			}
+		}
+	}
+	if *hits != 1 {
+		t.Fatalf("asked %d times, want once a day", *hits)
+	}
+	// Out on the same day, and a release the site has no day for.
+	for _, current := range []string{"0.3.0", "0.1.0"} {
+		if got := Notice(context.Background(), current, false, time.Second); !strings.Contains(got, "0.4.0") || strings.Contains(got, "apart") {
+			t.Fatalf("from %s: %q", current, got)
+		}
 	}
 }
 
@@ -201,18 +235,18 @@ func TestFetchVerifiesTheChecksum(t *testing.T) {
 	}
 	fakeReleases(t, "v0.2.0", files)
 
-	got, err := Fetch(context.Background(), Release{"0.2.0", site + "/download"})
+	got, err := Fetch(context.Background(), Release{Version: "0.2.0", Download: site + "/download"})
 	if err != nil || string(got) != "new binary" {
 		t.Fatalf("Fetch = %q, %v", got, err)
 	}
 
 	files[name] = archiveWith(t, "agcrew", []byte("tampered"))
-	if _, err := Fetch(context.Background(), Release{"0.2.0", site + "/download"}); err == nil || !strings.Contains(err.Error(), "SHA-256") {
+	if _, err := Fetch(context.Background(), Release{Version: "0.2.0", Download: site + "/download"}); err == nil || !strings.Contains(err.Error(), "SHA-256") {
 		t.Fatalf("a tampered archive was accepted: %v", err)
 	}
 	delete(files, name)
 	files["SHA256SUMS"] = []byte("abc  agcrew_0.2.0_plan9_mips.tar.gz\n")
-	if _, err := Fetch(context.Background(), Release{"0.2.0", site + "/download"}); err == nil {
+	if _, err := Fetch(context.Background(), Release{Version: "0.2.0", Download: site + "/download"}); err == nil {
 		t.Fatal("a platform without a build was accepted")
 	}
 }

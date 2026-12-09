@@ -32,9 +32,10 @@ const (
 )
 
 type recordEntry struct {
-	PostID string `json:"post_id"`
-	RootID string `json:"root_id,omitempty"`
-	At     int64  `json:"at"`
+	PostID   string `json:"post_id"`
+	RootID   string `json:"root_id,omitempty"`
+	At       int64  `json:"at"`
+	Revision int64  `json:"revision,omitempty"`
 	// Role is "owner", "agent", or "room" for the server's own remark that
 	// the room changed.
 	Role   string `json:"role"`
@@ -78,13 +79,18 @@ func (s *state) noteUnseen(channelID string, entry recordEntry) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.appendUnseen(channelID, entry)
+	_ = s.save()
+}
+
+// Call with the state lock held.
+func (s *state) appendUnseen(channelID string, entry recordEntry) {
 	entries := append(s.Unseen[channelID], entry)
 	if over := len(entries) - unseenKept; over > 0 {
 		entries = entries[over:]
 		s.Dropped[channelID] += over
 	}
 	s.Unseen[channelID] = entries
-	_ = s.save()
 }
 
 // unseen returns what the agent has not been shown of a room, oldest first,
@@ -137,21 +143,30 @@ func (s *state) forgetUnseen(channelID string, postIDs []string, everything bool
 
 // amendUnseen follows an edit or a deletion of a post the agent has not
 // been shown yet, so that the record does not hand over withdrawn words.
-func (s *state) amendUnseen(channelID, postID string, newHead string, deleted bool) {
+func (s *state) amendUnseen(post *chat.Post, deleted bool) {
 	if s == nil {
 		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	entries := s.Unseen[channelID]
+	entries := s.Unseen[post.ChannelID]
 	for i := range entries {
-		if entries[i].PostID != postID {
+		e := &entries[i]
+		if e.PostID != post.ID {
 			continue
 		}
 		if deleted {
-			s.Unseen[channelID] = slices.Delete(slices.Clone(entries), i, i+1)
+			s.Unseen[post.ChannelID] = slices.Delete(slices.Clone(entries), i, i+1)
 		} else {
-			entries[i].Head = newHead
+			revision := postRevision(post)
+			if e.Role == "room" || revision < e.Revision {
+				return
+			}
+			newHead := recordHead(post, e.Role)
+			if newHead == e.Head && revision == e.Revision {
+				return
+			}
+			e.Head, e.Revision = newHead, revision
 		}
 		_ = s.save()
 		return
@@ -236,21 +251,30 @@ func (s *state) forgetMemory() {
 
 func roomKey(channelID string) string { return "room:" + channelID }
 
-// entryFor is the record entry for a post that is not being delivered.
-func entryFor(post *chat.Post, role, sender string, agents []string) recordEntry {
+func postRevision(post *chat.Post) int64 {
+	return max(post.EditAt, post.UpdateAt)
+}
+
+func recordHead(post *chat.Post, role string) string {
 	limit := agentHeadRunes
 	if role == "owner" {
 		limit = ownerHeadRunes
 	}
+	return head(postBody(post), limit)
+}
+
+// entryFor is the record entry for a post that is not being delivered.
+func entryFor(post *chat.Post, role, sender string, agents []string) recordEntry {
 	return recordEntry{
-		PostID: post.ID,
-		RootID: post.RootID,
-		At:     post.CreateAt,
-		Role:   role,
-		Sender: sender,
-		Head:   head(post.Message, limit),
-		Files:  max(len(post.Metadata.Files), len(post.FileIDs)),
-		Names:  namedIn(post.Message, agents),
+		Revision: postRevision(post),
+		PostID:   post.ID,
+		RootID:   post.RootID,
+		At:       post.CreateAt,
+		Role:     role,
+		Sender:   sender,
+		Head:     recordHead(post, role),
+		Files:    max(len(post.Metadata.Files), len(post.FileIDs)),
+		Names:    namedIn(post.Message, agents),
 	}
 }
 

@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/chat"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 )
 
 // A question for the owner rides on a post as props.agentcrew.ask, and the
@@ -50,6 +51,7 @@ type openAsk struct {
 	// Thread is the root of the thread the question was asked in, "" for
 	// one asked in the main conversation.
 	Thread string `json:"thread,omitempty"`
+	At     int64  `json:"at,omitempty"`
 }
 
 // asksKept bounds the list. A question that falls off keeps its buttons,
@@ -84,21 +86,31 @@ func (s *state) dropAsk(postID string) {
 	_ = s.save()
 }
 
+func (a openAsk) matches(post *chat.Post) bool {
+	return a.ChannelID == post.ChannelID && (a.Thread == post.RootID || a.PostID == post.RootID)
+}
+
 // spokenTo takes the questions the owner has just spoken to in words: a
 // message in a thread speaks to the question that thread is under and to
 // the ones asked in it, a message in the main conversation to the ones
 // asked there. Which of several it answers cannot be told from here, and
 // buttons left up under an answered question do more harm than buttons
 // taken down early: the owner can always type, and the agent can ask again.
-func (s *state) spokenTo(channelID, thread string) []string {
+func (s *state) spokenTo(post *chat.Post, askIDs []string) []string {
 	if s == nil {
 		return nil
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var taken []string
+	status, _ := post.VoiceTranscript()
 	s.Asks = slices.DeleteFunc(s.Asks, func(a openAsk) bool {
-		if a.ChannelID != channelID || (a.Thread != thread && a.PostID != thread) {
+		if !a.matches(post) || (askIDs != nil && !slices.Contains(askIDs, a.PostID)) {
+			return false
+		}
+		// A completed voice post found on reconnect has no arrival snapshot.
+		// Only an earlier question (or the thread it explicitly answers) is certain.
+		if status != "" && askIDs == nil && a.PostID != post.RootID && (a.At == 0 || a.At >= post.CreateAt) {
 			return false
 		}
 		taken = append(taken, a.PostID)
@@ -112,12 +124,12 @@ func (s *state) spokenTo(channelID, thread string) []string {
 
 // ownerSpoke settles the buttons after a message of the owner's was
 // delivered: pressed ones are done, and typing takes down the rest.
-func (b *Bridge) ownerSpoke(post *chat.Post) {
+func (b *Bridge) ownerSpoke(post *chat.Post, askIDs []string) {
 	if question := answerTo(post); question != "" {
 		b.state.dropAsk(question)
 		return
 	}
-	for _, id := range b.state.spokenTo(post.ChannelID, post.RootID) {
+	for _, id := range b.state.spokenTo(post, askIDs) {
 		go b.closeAsk(id, "answered_in_text")
 	}
 }
@@ -186,7 +198,7 @@ func (b *Bridge) closeAsk(postID, reason string) {
 // that the agent is told what to fix in terms of its own arguments.
 func askOptions(raw []string) ([]string, error) {
 	if len(raw) < askMinOptions || len(raw) > askMaxOptions {
-		return nil, fmt.Errorf("options 要有 %d 到 %d 個，現在是 %d 個", askMinOptions, askMaxOptions, len(raw))
+		return nil, i18n.Errorf("options needs %d to %d entries; there are %d", askMinOptions, askMaxOptions, len(raw))
 	}
 	options := make([]string, 0, len(raw))
 	seen := map[string]bool{}
@@ -194,13 +206,13 @@ func askOptions(raw []string) ([]string, error) {
 		option = strings.TrimSpace(option)
 		switch {
 		case option == "":
-			return nil, fmt.Errorf("options[%d] 是空的", i)
+			return nil, i18n.Errorf("options[%d] is empty", i)
 		case utf8.RuneCountInString(option) > askOptionRunes:
-			return nil, fmt.Errorf("options[%d] 超過 %d 個字元。選項是按鈕上的短標籤，說明寫在 question 裡", i, askOptionRunes)
+			return nil, i18n.Errorf("options[%d] is longer than %d characters. An option is a short label on a button; put the explanation in question", i, askOptionRunes)
 		case strings.ContainsFunc(option, unicode.IsControl):
-			return nil, fmt.Errorf("options[%d] 不能換行", i)
+			return nil, i18n.Errorf("options[%d] cannot contain a line break", i)
 		case seen[option]:
-			return nil, fmt.Errorf("options[%d] 與前面的選項重複", i)
+			return nil, i18n.Errorf("options[%d] repeats an earlier option", i)
 		}
 		seen[option] = true
 		options = append(options, option)
@@ -223,9 +235,9 @@ func askText(question string, options []string, multiple bool) string {
 	var sb strings.Builder
 	sb.WriteString(question)
 	if multiple {
-		sb.WriteString("\n\n選項（可複選）：")
+		sb.WriteString(i18n.T("\n\nOptions (more than one may be chosen):"))
 	} else {
-		sb.WriteString("\n\n選項：")
+		sb.WriteString(i18n.T("\n\nOptions:"))
 	}
 	for _, option := range options {
 		sb.WriteString("\n- " + option)
@@ -242,11 +254,11 @@ func (b *Bridge) toolAskOwner(ctx context.Context, raw json.RawMessage) (string,
 		ThreadID  string   `json:"thread_id"`
 	}
 	if err := json.Unmarshal(raw, &args); err != nil {
-		return "", fmt.Errorf("參數格式錯誤：%w", err)
+		return "", i18n.Errorf("malformed arguments: %w", err)
 	}
 	question := strings.TrimSpace(args.Question)
 	if question == "" {
-		return "", errors.New("需要 question")
+		return "", errors.New(i18n.T("question is required"))
 	}
 	options, err := askOptions(args.Options)
 	if err != nil {
@@ -254,7 +266,7 @@ func (b *Bridge) toolAskOwner(ctx context.Context, raw json.RawMessage) (string,
 	}
 	text := askText(question, options, args.Multiple)
 	if n := utf8.RuneCountInString(text); n > maxPostRunes {
-		return "", fmt.Errorf("問題有 %d 個字元，超過上限 %d", n, maxPostRunes)
+		return "", i18n.Errorf("the question is %d characters long, over the limit of %d", n, maxPostRunes)
 	}
 	channelID, err := b.conversation(ctx, args.ChannelID)
 	if err != nil {
@@ -264,7 +276,7 @@ func (b *Bridge) toolAskOwner(ctx context.Context, raw json.RawMessage) (string,
 	kind := b.channelKind[channelID]
 	b.mu.Unlock()
 	if kind != "G" && channelID != b.resolveOwner(ctx) {
-		return "", errors.New("ask_owner 只能用在與擁有者的 DM，或擁有者所在的房間：別的地方沒有人能回答")
+		return "", errors.New(i18n.T("ask_owner works only in the DM with your owner or in a room your owner is in: nobody could answer anywhere else"))
 	}
 	rootID, err := b.threadFor(ctx, channelID, args.ThreadID)
 	if err != nil {
@@ -277,17 +289,17 @@ func (b *Bridge) toolAskOwner(ctx context.Context, raw json.RawMessage) (string,
 		"kind": "choice", "multiple": args.Multiple, "options": options,
 	}))
 	if err != nil {
-		return "", fmt.Errorf("問題沒有送出：%w", err)
+		return "", i18n.Errorf("the question was not sent: %w", err)
 	}
 	b.state.learn(post.ID)
 	result := fmt.Sprintf("asked (post_id=%s). Your owner answers by pressing an option, which reaches you as their message in this thread, or in their own words. Their next message to you here takes the buttons down, whatever it says: if it was not the answer and you still need the choice, ask again then. Until then do what does not depend on it and wait, without asking twice (Article 10).", post.ID)
 	crew, _ := post.Props["agentcrew"].(map[string]any)
 	if _, kept := crew["ask"]; kept {
-		b.state.noteAsk(openAsk{PostID: post.ID, ChannelID: channelID, Thread: rootID})
+		b.state.noteAsk(openAsk{PostID: post.ID, ChannelID: channelID, Thread: rootID, At: post.CreateAt})
 	} else {
 		result += "\nThis server showed the question without buttons; your owner will answer by typing."
 	}
-	return result + b.afterReply(ctx, channelID, false, text), nil
+	return result + b.afterReply(ctx, channelID, false, false, text), nil
 }
 
 // threadFor is the first message of the thread a tool is to post in, ""
@@ -301,10 +313,10 @@ func (b *Bridge) threadFor(ctx context.Context, channelID, threadID string) (str
 	}
 	target, err := b.client.GetPost(ctx, threadID)
 	if err != nil {
-		return "", fmt.Errorf("找不到 thread_id 指的那則訊息：%w", err)
+		return "", i18n.Errorf("the message that thread_id points to was not found: %w", err)
 	}
 	if target.ChannelID != channelID {
-		return "", errors.New("thread_id 指的訊息不在這個對話裡")
+		return "", errors.New(i18n.T("the message that thread_id points to is not in this conversation"))
 	}
 	if target.RootID != "" {
 		return target.RootID, nil

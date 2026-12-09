@@ -333,8 +333,8 @@ func TestUnseenRecordSurvivesARestartAndIsHandedOverOnce(t *testing.T) {
 		t.Errorf("what the agent knows was not kept: %v", again.Known)
 	}
 
-	again.amendUnseen("room", "p6", "edited", false)
-	again.amendUnseen("room", "p7", "", true)
+	again.amendUnseen(&chat.Post{ChannelID: "room", ID: "p6", Message: "edited"}, false)
+	again.amendUnseen(&chat.Post{ChannelID: "room", ID: "p7"}, true)
 	again.forgetUnseen("room", []string{"p5"}, false)
 	entries, _ = again.unseen("room")
 	if entries[0].PostID != "p6" || entries[0].Head != "edited" || entries[1].PostID != "p8" {

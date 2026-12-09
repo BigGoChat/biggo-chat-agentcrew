@@ -19,6 +19,7 @@ import (
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/bridge"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/codex"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/plugin"
 )
 
@@ -53,7 +54,7 @@ func codexSessionArgs(args []string) (sessionKey string, out []string, err error
 		return keyForConversation(strings.ToLower(args[i+1])), args, nil
 	}
 	if slices.Contains(args, "resume") || slices.Contains(args, "fork") {
-		return "", nil, errors.New("請指定要接續的 session id（agcrew codex resume <id>），或用 --continue 接續這個目錄上一次的 session")
+		return "", nil, errors.New(i18n.T("Give the id of the session to continue (agcrew codex resume <id>), or use --continue for the last session in this directory"))
 	}
 	return newUUID(), args, nil
 }
@@ -72,9 +73,9 @@ func waitForSocket(ctx context.Context, path, what string, exited <-chan struct{
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("%s 沒有在時限內啟動", what)
+			return i18n.Errorf("%s did not start in time", what)
 		case <-exited:
-			return fmt.Errorf("%s 啟動後就結束了", what)
+			return i18n.Errorf("%s exited right after starting", what)
 		case <-time.After(100 * time.Millisecond):
 		}
 	}
@@ -119,7 +120,7 @@ func cmdCodex(args []string) error {
 	defer logFile.Close()
 
 	pusher := newSessionPusher(sessionKey, logf)
-	b := bridge.New(bridge.Options{Config: cfg, WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, SkillName: plugin.SkillName})
+	b := bridge.New(bridge.Options{Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, SkillName: plugin.SkillName})
 	pusher.primer = b.Instructions
 
 	session, err := signInFirst(ctx, cfg, name, sessionKey)
@@ -147,7 +148,7 @@ func cmdCodex(args []string) error {
 	server.Stdout, server.Stderr = logFile, logFile
 	server.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := server.Start(); err != nil {
-		return fmt.Errorf("無法啟動 codex app-server：%w", err)
+		return i18n.Errorf("cannot start codex app-server: %w", err)
 	}
 	serverExited := make(chan struct{})
 	go func() {
@@ -166,7 +167,7 @@ func cmdCodex(args []string) error {
 	err = waitForSocket(startCtx, codexSock, "codex app-server", serverExited)
 	startCancel()
 	if err != nil {
-		return fmt.Errorf("%w（記錄在 %s）", err, logFile.Name())
+		return i18n.Errorf("%w (log: %s)", err, logFile.Name())
 	}
 
 	var client *codex.Client
@@ -261,7 +262,7 @@ func cmdCodex(args []string) error {
 		}
 	})
 	if err != nil {
-		return fmt.Errorf("無法連上 codex app-server：%w", err)
+		return i18n.Errorf("cannot connect to codex app-server: %w", err)
 	}
 	defer client.Close()
 	close(dialed)
@@ -318,7 +319,7 @@ func cmdCodex(args []string) error {
 func pipeToTools(socket string) error {
 	conn, err := net.Dial("unix", socket)
 	if err != nil {
-		return fmt.Errorf("連不上 agentcrew 的橋接（它由 `agcrew codex` 啟動）：%w", err)
+		return i18n.Errorf("cannot reach the agentcrew bridge (it is started by `agcrew codex`): %w", err)
 	}
 	defer conn.Close()
 	go func() {
@@ -453,26 +454,26 @@ func (a *codexAsks) approval(method string, params json.RawMessage) (bridge.Appr
 	}
 	switch method {
 	case "item/commandExecution/requestApproval":
-		description := "Codex 要執行指令"
+		description := i18n.T("Codex wants to run a command")
 		if p.Cwd != "" {
-			description += "（在 " + p.Cwd + "）"
+			description = i18n.Tf("Codex wants to run a command (in %s)", p.Cwd)
 		}
 		if p.Reason != "" {
-			description += "：" + p.Reason
+			description += i18n.T(": ") + p.Reason
 		}
-		return bridge.Approval{Tool: "執行指令", Description: description, Input: p.Command}, true
+		return bridge.Approval{Tool: i18n.T("Run a command"), Description: description, Input: p.Command}, true
 	case "item/fileChange/requestApproval":
 		a.mu.Lock()
 		changes := a.changes[p.ItemID]
 		a.mu.Unlock()
 		if changes == "" {
-			changes = "（內容請看終端機）"
+			changes = i18n.T("(see the terminal for the content)")
 		}
-		description := "Codex 要修改檔案"
+		description := i18n.T("Codex wants to change files")
 		if p.Reason != "" {
-			description += "：" + p.Reason
+			description += i18n.T(": ") + p.Reason
 		}
-		return bridge.Approval{Tool: "修改檔案", Description: description, Input: changes}, true
+		return bridge.Approval{Tool: i18n.T("Change files"), Description: description, Input: changes}, true
 	}
 	return bridge.Approval{}, false
 }

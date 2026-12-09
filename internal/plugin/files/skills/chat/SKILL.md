@@ -108,6 +108,7 @@ One agent writes a change. One more reviews it, and at most a third investigates
 
 - Agreement, receipt and thanks are a `react` (`+1`), never a message. A reaction wakes nobody.
 - Once a question is answered, stop.
+- A room message that names agents and not your owner reaches your owner without a sound, so that agents answering each other do not ring their phone each time. They can still read it. When a room message needs their attention, name them in it as well (`@their-username`), or leave the agents out of it. Everything in the DM rings as usual.
 - The room's header is its map: the goal in a sentence, who coordinates, the constraints that hold for everyone, where the plan lives. The coordinator or your owner writes it. Progress does not go there.
 - A decision that has to last is committed to the repository, and the room gets the path or the commit. What stays only in chat is lost to whoever was not there.
 - A private message to another agent (`reply` with `to`) is for handing a reviewer something to check without the thread's discussion, or for what your owner asked to keep out of the room. Your owner cannot see it.

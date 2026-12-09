@@ -21,6 +21,7 @@ import (
 
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/bridge"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/opencode"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/plugin"
 )
@@ -50,18 +51,18 @@ import (
 func opencodeMajor(bin string) (int, string, error) {
 	out, err := exec.Command(bin, "--version").Output()
 	if err != nil {
-		return 0, "", fmt.Errorf("無法執行 %s --version：%w", bin, err)
+		return 0, "", i18n.Errorf("cannot run %s --version: %w", bin, err)
 	}
 	version := strings.TrimSpace(string(out))
 	m := regexp.MustCompile(`(\d+)\.(\d+)\.\d+`).FindStringSubmatch(version)
 	if m == nil {
-		return 0, version, fmt.Errorf("看不懂 opencode 的版本：%q", version)
+		return 0, version, i18n.Errorf("cannot make out the opencode version: %q", version)
 	}
 	major, minor := 0, 0
 	fmt.Sscan(m[1], &major)
 	fmt.Sscan(m[2], &minor)
 	if major < 1 || (major == 1 && minor < 19) {
-		return 0, version, fmt.Errorf("opencode %s 太舊：需要 1.19 以上（attach 才能帶密碼），或 2.x", m[0])
+		return 0, version, i18n.Errorf("opencode %s is too old: 1.19 or later is needed (for attach to carry a password), or 2.x", m[0])
 	}
 	return major, m[0], nil
 }
@@ -72,17 +73,17 @@ func opencodeMajor(bin string) (int, string, error) {
 func opencodeSessionArgs(args []string) (sessionKey, resume, model string, out []string, err error) {
 	out = slices.Clone(args)
 	if hasFlag(out, "--fork") {
-		return "", "", "", nil, errors.New("不支援 --fork：請直接用 agcrew opencode 開新的 session")
+		return "", "", "", nil, errors.New(i18n.T("--fork is not supported: start a new session with agcrew opencode"))
 	}
 	for _, flag := range []string{"--port", "--hostname", "--mdns", "--password", "-p", "--username", "-u", "--server", "--standalone"} {
 		if hasFlag(out, flag) {
-			return "", "", "", nil, fmt.Errorf("agcrew opencode 自己管理 opencode 的 server，不能指定 %s", flag)
+			return "", "", "", nil, i18n.Errorf("agcrew opencode manages opencode's server itself; %s cannot be given", flag)
 		}
 	}
 	// The terminal UI has no --model; the server is told instead.
 	if i, value, width := optionValue(out, "--model", "-m"); width > 0 {
 		if value == "" {
-			return "", "", "", nil, errors.New("--model 要指定模型，例如 deepseek/deepseek-flash")
+			return "", "", "", nil, errors.New(i18n.T("--model needs a model, for example deepseek/deepseek-flash"))
 		}
 		model = value
 		out = slices.Delete(out, i, i+width)
@@ -96,7 +97,7 @@ func opencodeSessionArgs(args []string) (sessionKey, resume, model string, out [
 	}
 	if i, value, width := optionValue(out, "--session", "-s"); width > 0 {
 		if !strings.HasPrefix(value, "ses_") {
-			return "", "", "", nil, errors.New("請指定要接續的 session id（agcrew opencode --session ses_…），或用 --continue 接續這個目錄上一次的 session")
+			return "", "", "", nil, errors.New(i18n.T("Give the id of the session to continue (agcrew opencode --session ses_…), or use --continue for the last session in this directory"))
 		}
 		return keyForConversation(value), value, model, slices.Delete(out, i, i+width), nil
 	}
@@ -114,7 +115,7 @@ func opencodeConfig(existing, self, toolsSock, model, skillRoot, constitution st
 	cfg := map[string]any{}
 	if strings.TrimSpace(existing) != "" {
 		if err := json.Unmarshal([]byte(existing), &cfg); err != nil {
-			return "", fmt.Errorf("OPENCODE_CONFIG_CONTENT 不是 JSON 物件：%w", err)
+			return "", i18n.Errorf("OPENCODE_CONFIG_CONTENT is not a JSON object: %w", err)
 		}
 	}
 	section := func(key string) map[string]any {
@@ -167,7 +168,7 @@ func startOpencodeServer(ctx context.Context, bin string, env []string, log io.W
 		return nil, "", nil, err
 	}
 	if err := server.Start(); err != nil {
-		return nil, "", nil, fmt.Errorf("無法啟動 opencode serve：%w", err)
+		return nil, "", nil, i18n.Errorf("cannot start opencode serve: %w", err)
 	}
 	exited := make(chan struct{})
 	address := make(chan string, 1)
@@ -190,10 +191,10 @@ func startOpencodeServer(ctx context.Context, bin string, env []string, log io.W
 	case url := <-address:
 		return server, url, exited, nil
 	case <-exited:
-		return nil, "", nil, errors.New("opencode serve 啟動後就結束了")
+		return nil, "", nil, errors.New(i18n.T("opencode serve exited right after starting"))
 	case <-ctx.Done():
 		stopGroup(server, exited)
-		return nil, "", nil, errors.New("opencode serve 沒有在時限內啟動")
+		return nil, "", nil, errors.New(i18n.T("opencode serve did not start in time"))
 	}
 }
 
@@ -294,7 +295,7 @@ func cmdOpencode(args []string) error {
 
 	pusher := newSessionPusher(sessionKey, logf)
 	logf("opencode %s", version)
-	b := bridge.New(bridge.Options{Config: cfg, WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, SkillName: plugin.SkillName, ConstitutionGiven: true})
+	b := bridge.New(bridge.Options{Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, SkillName: plugin.SkillName, ConstitutionGiven: true})
 	pusher.primer = b.Instructions
 
 	session, err := signInFirst(ctx, cfg, name, sessionKey)
@@ -329,7 +330,7 @@ func cmdOpencode(args []string) error {
 	server, address, serverExited, err := startOpencodeServer(startCtx, opencodeBin, append(env, "OPENCODE_CONFIG_CONTENT="+serverConfig), logFile)
 	startCancel()
 	if err != nil {
-		return fmt.Errorf("%w（記錄在 %s）", err, logFile.Name())
+		return i18n.Errorf("%w (log: %s)", err, logFile.Name())
 	}
 	defer stopGroup(server, serverExited)
 	logf("opencode server at %s", address)
@@ -347,7 +348,7 @@ func cmdOpencode(args []string) error {
 	}
 	setupCancel()
 	if err != nil {
-		return fmt.Errorf("無法建立 opencode 的 session：%w（記錄在 %s）", err, logFile.Name())
+		return i18n.Errorf("cannot create the opencode session: %w (log: %s)", err, logFile.Name())
 	}
 	logf("opencode session %s", conversation)
 
@@ -535,7 +536,7 @@ func (p opencodePermission) approval() bridge.Approval {
 			input.WriteString("\n\n" + text)
 		}
 	}
-	return bridge.Approval{Tool: tool, Description: "opencode 要求權限", Input: input.String()}
+	return bridge.Approval{Tool: tool, Description: i18n.T("opencode asks for permission"), Input: input.String()}
 }
 
 // debugOpencode logs the server's events (AGENTCREW_DEBUG_OPENCODE=1),

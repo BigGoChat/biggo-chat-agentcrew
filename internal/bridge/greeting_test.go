@@ -12,10 +12,11 @@ import (
 
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/chat"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 )
 
 func TestFirstGreetingInOwnerDM(t *testing.T) {
-	for _, mode := range []string{"fresh", "post rejected", "reply lost", "legacy session"} {
+	for _, mode := range []string{"fresh", "post rejected", "reply lost", "reply lost, then another language", "legacy session"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Setenv("XDG_STATE_HOME", t.TempDir())
 			attempts := 0
@@ -52,7 +53,7 @@ func TestFirstGreetingInOwnerDM(t *testing.T) {
 					}
 					id := fmt.Sprint(attempts)
 					posts[id] = &chat.Post{ID: id, ChannelID: "owner-dm", UserID: "bot", Message: in["message"]}
-					if attempts == 1 && mode == "reply lost" {
+					if attempts == 1 && strings.HasPrefix(mode, "reply lost") {
 						fmt.Fprint(w, "{")
 						return
 					}
@@ -73,7 +74,13 @@ func TestFirstGreetingInOwnerDM(t *testing.T) {
 				}
 			}
 			ctx := context.Background()
-			for range 3 {
+			t.Cleanup(func() { i18n.Use(i18n.Source) })
+			for run := range 3 {
+				// The greeting that is on the page was said in the language
+				// of the run before: an upgrade, or another locale.
+				if mode == "reply lost, then another language" {
+					i18n.Use([]string{"zh", "ja", "en"}[run])
+				}
 				b := New(opt)
 				if err := b.signIn(ctx, false); err != nil {
 					t.Fatal(err)

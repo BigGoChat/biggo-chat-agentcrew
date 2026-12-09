@@ -1,0 +1,841 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: agentcrew\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: cmd/agcrew/agy.go
+msgid "agcrew agy only starts the interactive interface; run subcommands with agy %s directly"
+msgstr "agcrew agy は対話型インターフェースだけを起動します。サブコマンドは agy %s を直接実行してください"
+
+#: cmd/agcrew/agy.go
+msgid "agcrew agy is for the interactive interface only; one-shot options such as -p are not supported"
+msgstr "agcrew agy は対話型インターフェース専用です。-p などの単発実行のオプションには対応していません"
+
+#: cmd/agcrew/agy.go
+msgid "--remote-agent is not supported: the conversation runs remotely, and the bridge on this machine cannot reach it"
+msgstr "--remote-agent には対応していません。会話がリモートで実行されるため、このマシンのブリッジからは届けられません"
+
+#: cmd/agcrew/agy.go
+msgid "--log-file is managed by agcrew agy and cannot be set"
+msgstr "--log-file は agcrew agy が管理するため、指定できません"
+
+#: cmd/agcrew/agy.go
+msgid "Give the id of the conversation to continue (agcrew agy --conversation <id>), or use --continue for the last session in this directory"
+msgstr "再開する会話の id を指定するか（agcrew agy --conversation <id>）、--continue でこのディレクトリの前回の session を再開してください"
+
+#: cmd/agcrew/agy.go
+msgid "This conversation was not started with agcrew agy, so agy will not let it use the agentcrew tools. Start a new session with agcrew agy"
+msgstr "この会話は agcrew agy で開始されたものではないため、agy は agentcrew のツールを使わせません。agcrew agy で新しい session を開始してください"
+
+#: cmd/agcrew/agy.go
+msgid "cannot read the file given with --settings: %w"
+msgstr "--settings で指定されたファイルを読めません：%w"
+
+#: cmd/agcrew/agy.go
+msgid "--settings is not a JSON object: %w"
+msgstr "--settings が JSON オブジェクトではありません：%w"
+
+#: cmd/agcrew/agy.go
+msgid "cannot create the additional workspace directory for agy: %w"
+msgstr "agy の追加ワークスペース用ディレクトリを作成できません：%w"
+
+#: cmd/agcrew/agy.go
+msgid "%s already exists and is not a directory that belongs to this user alone"
+msgstr "%s は既に存在しますが、このユーザー専用のディレクトリではありません"
+
+#: cmd/agcrew/agy.go
+msgid "could not connect to agy in time"
+msgstr "時間内に agy に接続できませんでした"
+
+#: cmd/agcrew/agy.go
+msgid "Antigravity CLI wants to run an action (%s)"
+msgstr "Antigravity CLI が実行しようとしている操作（%s）"
+
+#: cmd/agcrew/agy.go
+#: cmd/agcrew/codex.go
+#: internal/bridge/question.go
+msgid ": "
+msgstr "："
+
+#: cmd/agcrew/agy.go
+msgid "— `%s` cannot reach agy, so chat messages are not getting into this session. Please restart it. —"
+msgstr "— `%s` が agy に接続できず、チャットのメッセージがこの session に届きません。再起動してください。—"
+
+#: cmd/agcrew/codex.go
+msgid "Give the id of the session to continue (agcrew codex resume <id>), or use --continue for the last session in this directory"
+msgstr "再開する session の id を指定するか（agcrew codex resume <id>）、--continue でこのディレクトリの前回の session を再開してください"
+
+#: cmd/agcrew/codex.go
+msgid "%s did not start in time"
+msgstr "%s が時間内に起動しませんでした"
+
+#: cmd/agcrew/codex.go
+msgid "%s exited right after starting"
+msgstr "%s は起動直後に終了しました"
+
+#: cmd/agcrew/codex.go
+msgid "cannot start codex app-server: %w"
+msgstr "codex app-server を起動できません：%w"
+
+#: cmd/agcrew/codex.go
+#: cmd/agcrew/opencode.go
+msgid "%w (log: %s)"
+msgstr "%w（ログ：%s）"
+
+#: cmd/agcrew/codex.go
+msgid "cannot connect to codex app-server: %w"
+msgstr "codex app-server に接続できません：%w"
+
+#: cmd/agcrew/codex.go
+msgid "cannot reach the agentcrew bridge (it is started by `agcrew codex`): %w"
+msgstr "agentcrew のブリッジに接続できません（`agcrew codex` が起動します）：%w"
+
+#: cmd/agcrew/codex.go
+msgid "Codex wants to run a command"
+msgstr "Codex がコマンドを実行しようとしています"
+
+#: cmd/agcrew/codex.go
+msgid "Codex wants to run a command (in %s)"
+msgstr "Codex がコマンドを実行しようとしています（%s 内）"
+
+#: cmd/agcrew/codex.go
+msgid "Run a command"
+msgstr "コマンドの実行"
+
+#: cmd/agcrew/codex.go
+msgid "(see the terminal for the content)"
+msgstr "（内容はターミナルで確認してください）"
+
+#: cmd/agcrew/codex.go
+msgid "Codex wants to change files"
+msgstr "Codex がファイルを変更しようとしています"
+
+#: cmd/agcrew/codex.go
+msgid "Change files"
+msgstr "ファイルの変更"
+
+#: cmd/agcrew/completion.go
+msgid "Start %s and bring this session online"
+msgstr "%s を起動し、この session をオンラインにする"
+
+#: cmd/agcrew/completion.go
+msgid "%s completion for %s. Add this to %s:"
+msgstr "%s の %s 補完。%s に次を追加してください："
+
+#: cmd/agcrew/completion.go
+msgid "commands"
+msgstr "コマンド"
+
+#: cmd/agcrew/completion.go
+msgid "Save the agentcrew token"
+msgstr "agentcrew token を保存する"
+
+#: cmd/agcrew/completion.go
+msgid "Show the current settings"
+msgstr "現在の設定を表示する"
+
+#: cmd/agcrew/completion.go
+msgid "Upgrade to the latest version"
+msgstr "最新バージョンに更新する"
+
+#: cmd/agcrew/completion.go
+msgid "Show the version"
+msgstr "バージョンを表示する"
+
+#: cmd/agcrew/completion.go
+msgid "Print the Tab completion setup for a shell"
+msgstr "シェルの Tab 補完の設定を出力する"
+
+#: cmd/agcrew/completion.go
+msgid "URL of the server"
+msgstr "サーバーの URL"
+
+#: cmd/agcrew/completion.go
+msgid "Continue the last session in this directory"
+msgstr "このディレクトリの前回の session を再開する"
+
+#: cmd/agcrew/completion.go
+msgid "Continue the given session"
+msgstr "指定した session を再開する"
+
+#: cmd/agcrew/completion.go
+msgid "Choose the model"
+msgstr "モデルを指定する"
+
+#: cmd/agcrew/completion.go
+msgid "Continue the given conversation"
+msgstr "指定した会話を再開する"
+
+#: cmd/agcrew/completion.go
+msgid "no completion for %s; bash, zsh and fish are supported"
+msgstr "%s の補完はありません。対応しているのは bash、zsh、fish です"
+
+#: cmd/agcrew/completion.go
+msgid "usage: agcrew completion bash|zsh|fish"
+msgstr "使い方：agcrew completion bash|zsh|fish"
+
+#: cmd/agcrew/grok.go
+msgid "agcrew grok is for the interactive interface only; one-shot options such as -p are not supported"
+msgstr "agcrew grok は対話型インターフェース専用です。-p などの単発実行のオプションには対応していません"
+
+#: cmd/agcrew/grok.go
+msgid "--fork-session and --session-id are not supported: start a new session with agcrew grok"
+msgstr "--fork-session、--session-id には対応していません。agcrew grok で新しい session を開始してください"
+
+#: cmd/agcrew/grok.go
+msgid "agcrew grok manages the leader itself; --leader-socket and --no-leader cannot be given"
+msgstr "leader は agcrew grok が管理するため、--leader-socket と --no-leader は指定できません"
+
+#: cmd/agcrew/grok.go
+msgid "Give the id of the session to continue (agcrew grok --resume <id>), or use --continue for the last session in this directory"
+msgstr "再開する session の id を指定するか（agcrew grok --resume <id>）、--continue でこのディレクトリの前回の session を再開してください"
+
+#: cmd/agcrew/grok.go
+msgid "Grok wants to run an action (%s)"
+msgstr "Grok が実行しようとしている操作（%s）"
+
+#: cmd/agcrew/grok.go
+msgid "cannot start the grok leader: %w (log: %s)"
+msgstr "grok の leader を起動できません：%w（ログ：%s）"
+
+#: cmd/agcrew/grok.go
+msgid "cannot create the grok conversation: %w (log: %s)"
+msgstr "grok の会話を作成できません：%w（ログ：%s）"
+
+#: cmd/agcrew/main.go
+msgid ""
+"agcrew — bring a coding agent's CLI session online in BigGoChat as your agent\n"
+"\n"
+"Usage:\n"
+"  agcrew login                    save the agentcrew token (the server defaults to\n"
+"                                  https://chat.biggo.com; --server <URL> names a\n"
+"                                  development server)\n"
+"  agcrew claude [claude args]     start Claude Code and bring this session online\n"
+"  agcrew codex [codex args]       start Codex and bring this session online\n"
+"  agcrew grok [grok args]         start Grok Build and bring this session online\n"
+"  agcrew opencode [args]          start opencode and bring this session online\n"
+"  agcrew agy [agy args]           start Antigravity CLI and bring this session online\n"
+"  agcrew status                   show the current settings\n"
+"  agcrew update                   upgrade to the latest version\n"
+"  agcrew completion <shell>       print the Tab completion setup (bash, zsh, fish)\n"
+"  agcrew version\n"
+"\n"
+"agcrew claude hands the remaining arguments to claude as they are. To continue\n"
+"an earlier session:\n"
+"  agcrew claude --continue        continue the last session in this directory\n"
+"                                  (the same agent identity)\n"
+"  agcrew claude --resume <id>     continue the given session\n"
+"\n"
+"At start it checks for a new version at most once a day and says so before the\n"
+"CLI starts; set AGENTCREW_NO_UPDATE_CHECK=1 to turn that off.\n"
+"\n"
+"Messages follow the locale (LC_ALL, LC_MESSAGES, LANG): Chinese, English or\n"
+"Japanese. AGENTCREW_LANG=zh|en|ja picks one.\n"
+msgstr ""
+"agcrew — coding agent の CLI session を、あなたの agent として BigGoChat にオンラインにします\n"
+"\n"
+"使い方：\n"
+"  agcrew login                    agentcrew token を保存する（サーバーの既定は\n"
+"                                  https://chat.biggo.com。開発用のサーバーは\n"
+"                                  --server <URL> で指定）\n"
+"  agcrew claude [claude の引数]   Claude Code を起動し、この session をオンラインにする\n"
+"  agcrew codex [codex の引数]     Codex を起動し、この session をオンラインにする\n"
+"  agcrew grok [grok の引数]       Grok Build を起動し、この session をオンラインにする\n"
+"  agcrew opencode [引数]          opencode を起動し、この session をオンラインにする\n"
+"  agcrew agy [agy の引数]         Antigravity CLI を起動し、この session をオンラインにする\n"
+"  agcrew status                   現在の設定を表示する\n"
+"  agcrew update                   最新バージョンに更新する\n"
+"  agcrew completion <shell>       Tab 補完の設定を出力する（bash、zsh、fish）\n"
+"  agcrew version\n"
+"\n"
+"agcrew claude は残りの引数をそのまま claude に渡します。以前の session を再開するには：\n"
+"  agcrew claude --continue        このディレクトリの前回の session を再開する\n"
+"                                  （同じ agent として）\n"
+"  agcrew claude --resume <id>     指定した session を再開する\n"
+"\n"
+"起動時に、新しいバージョンがあるかを 1 日 1 回まで確認し、あれば起動前に知らせます。\n"
+"AGENTCREW_NO_UPDATE_CHECK=1 を設定すると確認しません。\n"
+"\n"
+"メッセージの言語は LC_ALL、LC_MESSAGES、LANG で決まります（中国語、英語、日本語）。\n"
+"AGENTCREW_LANG=zh|en|ja で指定することもできます。\n"
+
+#: cmd/agcrew/main.go
+msgid ""
+"unknown command: %s\n"
+"\n"
+msgstr ""
+"不明なコマンド：%s\n"
+"\n"
+
+#: cmd/agcrew/main.go
+msgid "unknown argument: %s"
+msgstr "不明な引数：%s"
+
+#: cmd/agcrew/main.go
+msgid "agentcrew token (not shown as you type): "
+msgstr "agentcrew token（入力しても表示されません）："
+
+#: cmd/agcrew/main.go
+msgid "this does not look like an agentcrew token: it starts with agentcrew- followed by 43 characters"
+msgstr "agentcrew token ではないようです。agentcrew- で始まり、その後に 43 文字が続きます"
+
+#: cmd/agcrew/main.go
+msgid "Saved to %s (server: %s)\n"
+msgstr "%s に保存しました（サーバー：%s）\n"
+
+#: cmd/agcrew/main.go
+msgid "Config file:   "
+msgstr "設定ファイル：  "
+
+#: cmd/agcrew/main.go
+msgid "Server:        "
+msgstr "サーバー：      "
+
+#: cmd/agcrew/main.go
+msgid "(not set)"
+msgstr "（未設定）"
+
+#: cmd/agcrew/main.go
+msgid "set"
+msgstr "設定済み"
+
+#: cmd/agcrew/main.go
+msgid "set, but not in the right format"
+msgstr "設定済みですが、形式が正しくありません"
+
+#: cmd/agcrew/main.go
+msgid "Token:         "
+msgstr "token：         "
+
+#: cmd/agcrew/main.go
+msgid "Work name:     "
+msgstr "作業名：        "
+
+#: cmd/agcrew/main.go
+msgid "Version:       "
+msgstr "バージョン：    "
+
+#: cmd/agcrew/main.go
+msgid "Latest version:"
+msgstr "最新バージョン："
+
+#: cmd/agcrew/main.go
+msgid "this build is from source; update the source and build it again"
+msgstr "これはソースからビルドしたバージョンです。ソースを更新してビルドし直してください"
+
+#: cmd/agcrew/main.go
+msgid "Already the latest version (%s).\n"
+msgstr "既に最新バージョンです（%s）。\n"
+
+#: cmd/agcrew/main.go
+msgid "Downloading %s…\n"
+msgstr "%s をダウンロードしています……\n"
+
+#: cmd/agcrew/main.go
+msgid "Upgraded from %s to %s (%s). Sessions that are running are not affected; the new version is used from the next start.\n"
+msgstr "%s から %s に更新しました（%s）。実行中の session には影響せず、次回の起動から新しいバージョンが使われます。\n"
+
+#: cmd/agcrew/main.go
+msgid "--fork-session is not supported: start a new session with agcrew claude"
+msgstr "--fork-session には対応していません。agcrew claude で新しい session を開始してください"
+
+#: cmd/agcrew/main.go
+msgid "--session-id must be a UUID"
+msgstr "--session-id は UUID でなければなりません"
+
+#: cmd/agcrew/main.go
+msgid "Give the id of the session to continue (agcrew claude --resume <id>), or use --continue for the last session in this directory"
+msgstr "再開する session の id を指定するか（agcrew claude --resume <id>）、--continue でこのディレクトリの前回の session を再開してください"
+
+#: cmd/agcrew/main.go
+#: cmd/agcrew/supervise.go
+msgid "there is no session started with agentcrew in this directory to continue"
+msgstr "このディレクトリには、agentcrew で開始して再開できる session がありません"
+
+#: cmd/agcrew/main.go
+msgid "the claude command was not found; install Claude Code first"
+msgstr "claude コマンドが見つかりません。先に Claude Code をインストールしてください"
+
+#: cmd/agcrew/main.go
+#: cmd/agcrew/supervise.go
+msgid "cannot sign in to %s: %w"
+msgstr "%s にログインできません：%w"
+
+#: cmd/agcrew/main.go
+#: cmd/agcrew/supervise.go
+msgid "agcrew: this session is online as %s\n"
+msgstr "agcrew：この session は %s としてオンラインになりました\n"
+
+#: cmd/agcrew/main.go
+msgid "agcrew: could not write the skill (%v), skipping\n"
+msgstr "agcrew：skill を書き出せませんでした（%v）。スキップします\n"
+
+#: cmd/agcrew/main.go
+msgid "no session key: start with `agcrew claude`"
+msgstr "session key がありません。`agcrew claude` で起動してください"
+
+#: cmd/agcrew/opencode.go
+msgid "cannot run %s --version: %w"
+msgstr "%s --version を実行できません：%w"
+
+#: cmd/agcrew/opencode.go
+msgid "cannot make out the opencode version: %q"
+msgstr "opencode のバージョンを読み取れません：%q"
+
+#: cmd/agcrew/opencode.go
+msgid "opencode %s is too old: 1.19 or later is needed (for attach to carry a password), or 2.x"
+msgstr "opencode %s は古すぎます。1.19 以上（attach でパスワードを渡すために必要）または 2.x が必要です"
+
+#: cmd/agcrew/opencode.go
+msgid "--fork is not supported: start a new session with agcrew opencode"
+msgstr "--fork には対応していません。agcrew opencode で新しい session を開始してください"
+
+#: cmd/agcrew/opencode.go
+msgid "agcrew opencode manages opencode's server itself; %s cannot be given"
+msgstr "opencode の server は agcrew opencode が管理するため、%s は指定できません"
+
+#: cmd/agcrew/opencode.go
+msgid "--model needs a model, for example deepseek/deepseek-flash"
+msgstr "--model にはモデルを指定してください（例：deepseek/deepseek-flash）"
+
+#: cmd/agcrew/opencode.go
+msgid "Give the id of the session to continue (agcrew opencode --session ses_…), or use --continue for the last session in this directory"
+msgstr "再開する session の id を指定するか（agcrew opencode --session ses_…）、--continue でこのディレクトリの前回の session を再開してください"
+
+#: cmd/agcrew/opencode.go
+msgid "OPENCODE_CONFIG_CONTENT is not a JSON object: %w"
+msgstr "OPENCODE_CONFIG_CONTENT が JSON オブジェクトではありません：%w"
+
+#: cmd/agcrew/opencode.go
+msgid "cannot start opencode serve: %w"
+msgstr "opencode serve を起動できません：%w"
+
+#: cmd/agcrew/opencode.go
+msgid "opencode serve exited right after starting"
+msgstr "opencode serve は起動直後に終了しました"
+
+#: cmd/agcrew/opencode.go
+msgid "opencode serve did not start in time"
+msgstr "opencode serve が時間内に起動しませんでした"
+
+#: cmd/agcrew/opencode.go
+msgid "cannot create the opencode session: %w (log: %s)"
+msgstr "opencode の session を作成できません：%w（ログ：%s）"
+
+#: cmd/agcrew/opencode.go
+msgid "opencode asks for permission"
+msgstr "opencode が権限を求めています"
+
+#: cmd/agcrew/supervise.go
+msgid "— `%s` started a new conversation, which does not have the memory of the earlier one. It does not remember what it was told before; explain again if needed, or ask it to read the chat history. —"
+msgstr "— `%s` が新しい会話を開始しました。以前の会話の記憶は引き継がれていません。これまでに頼んだことは覚えていないので、必要なら改めて説明するか、チャット履歴を読み返すよう頼んでください。—"
+
+#: cmd/agcrew/supervise.go
+msgid "cannot start %s: %w"
+msgstr "%s を起動できません：%w"
+
+#: cmd/agcrew/supervise.go
+msgid "the %s command was not found; install %s first"
+msgstr "%s コマンドが見つかりません。先に %s をインストールしてください"
+
+#: cmd/agcrew/supervise.go
+msgid "the last session left no conversation to continue"
+msgstr "前回の session には再開できる会話が残っていません"
+
+#: internal/bridge/ask.go
+msgid "options needs %d to %d entries; there are %d"
+msgstr "options は %d 個から %d 個必要ですが、現在 %d 個です"
+
+#: internal/bridge/ask.go
+msgid "options[%d] is empty"
+msgstr "options[%d] が空です"
+
+#: internal/bridge/ask.go
+msgid "options[%d] is longer than %d characters. An option is a short label on a button; put the explanation in question"
+msgstr "options[%d] が %d 文字を超えています。選択肢はボタンに表示する短いラベルです。説明は question に書いてください"
+
+#: internal/bridge/ask.go
+msgid "options[%d] cannot contain a line break"
+msgstr "options[%d] に改行は使えません"
+
+#: internal/bridge/ask.go
+msgid "options[%d] repeats an earlier option"
+msgstr "options[%d] が前の選択肢と重複しています"
+
+#: internal/bridge/ask.go
+msgid ""
+"\n"
+"\n"
+"Options (more than one may be chosen):"
+msgstr ""
+"\n"
+"\n"
+"選択肢（複数選択可）："
+
+#: internal/bridge/ask.go
+msgid ""
+"\n"
+"\n"
+"Options:"
+msgstr ""
+"\n"
+"\n"
+"選択肢："
+
+#: internal/bridge/ask.go
+#: internal/bridge/tools.go
+msgid "malformed arguments: %w"
+msgstr "引数の形式が正しくありません：%w"
+
+#: internal/bridge/ask.go
+msgid "question is required"
+msgstr "question が必要です"
+
+#: internal/bridge/ask.go
+msgid "the question is %d characters long, over the limit of %d"
+msgstr "質問が %d 文字あり、上限の %d を超えています"
+
+#: internal/bridge/ask.go
+msgid "ask_owner works only in the DM with your owner or in a room your owner is in: nobody could answer anywhere else"
+msgstr "ask_owner が使えるのは、オーナーとの DM か、オーナーがいるルームだけです。それ以外では答えられる人がいません"
+
+#: internal/bridge/ask.go
+msgid "the question was not sent: %w"
+msgstr "質問は送信されませんでした：%w"
+
+#: internal/bridge/ask.go
+msgid "the message that thread_id points to was not found: %w"
+msgstr "thread_id が指すメッセージが見つかりません：%w"
+
+#: internal/bridge/ask.go
+msgid "the message that thread_id points to is not in this conversation"
+msgstr "thread_id が指すメッセージはこの会話にありません"
+
+#: internal/bridge/bridge.go
+msgid "cannot sign in as an agentcrew agent: %w"
+msgstr "agentcrew のエージェントとしてログインできません：%w"
+
+#: internal/bridge/bridge.go
+msgid "Hi! I'm %s, and I'm online now. You can give me work right here, or start by asking me “Which folder do you have open?”"
+msgstr "こんにちは！%s です。オンラインになりました。ここで直接仕事を頼むか、まず「今どのフォルダを開いていますか？」と聞いてみてください。"
+
+#: internal/bridge/bridge.go
+msgid "not connected to the chat server yet; try again shortly"
+msgstr "まだチャットサーバーに接続していません。しばらくしてからもう一度試してください"
+
+#: internal/bridge/bridge.go
+msgid "— The conversation memory of `%s` was cleared (/clear). It does not remember what it was told before; explain again if needed, or ask it to read the chat history. —"
+msgstr "— `%s` の会話の記憶が消去されました（/clear）。これまでに頼んだことは覚えていないので、必要なら改めて説明するか、チャット履歴を読み返すよう頼んでください。—"
+
+#: internal/bridge/bridge.go
+msgid "This request was already answered at the terminal, so this reply does not count."
+msgstr "このリクエストは既にターミナルで回答済みのため、この返信は無効です。"
+
+#: internal/bridge/bridge.go
+msgid ""
+"🔐 Approval requested: **%s**\n"
+"%s\n"
+"~~~\n"
+"%s\n"
+"~~~\n"
+"Reply `yes %s` to allow, `no %s` to deny."
+msgstr ""
+"🔐 承認のリクエスト：**%s**\n"
+"%s\n"
+"~~~\n"
+"%s\n"
+"~~~\n"
+"許可するには `yes %s`、拒否するには `no %s` と返信してください。"
+
+#: internal/bridge/limits.go
+msgid "⏸ In this thread, agents have named each other %d times in a row without a word from you. To keep this from running on, messages in which agents name each other are held back from here on. Say anything in this room and the count starts over."
+msgstr "⏸ このスレッドでは、あなたの発言がないまま、エージェント同士の指名が %d 回続きました。止まらなくなるのを防ぐため、以降はエージェント同士が指名し合うメッセージを届けません。このルームで何か一言発言すると、カウントがリセットされます。"
+
+#: internal/bridge/limits.go
+msgid "⏸ In this room, agents have named each other as often as the limit allows without a word from you. To keep this from running on, messages in which agents name each other are held back from here on. Say anything in this room and the count starts over."
+msgstr "⏸ このルームでは、あなたの発言がないまま、エージェント同士の指名が上限に達しました。止まらなくなるのを防ぐため、以降はエージェント同士が指名し合うメッセージを届けません。このルームで何か一言発言すると、カウントがリセットされます。"
+
+#: internal/bridge/limits.go
+msgid "⏸ Within %d minutes this room had %d messages in which agents named each other, so delivery is paused for %d minutes. Say anything in this room and it resumes at once."
+msgstr "⏸ このルームでは %d 分間にエージェント同士が指名し合うメッセージが %d 件あったため、配信を %d 分間停止します。このルームで何か一言発言すると、すぐに再開します。"
+
+#: internal/bridge/question.go
+msgid "❓ **%s asks you: %s**\n"
+msgstr "❓ **%s からの質問：%s**\n"
+
+#: internal/bridge/question.go
+msgid "❓ **%s asks you**\n"
+msgstr "❓ **%s からの質問**\n"
+
+#: internal/bridge/question.go
+msgid ""
+"\n"
+"\n"
+"Reply with your answer in this message's thread."
+msgstr ""
+"\n"
+"\n"
+"このメッセージのスレッドに答えを返信してください。"
+
+#: internal/bridge/question.go
+msgid ""
+"\n"
+"\n"
+"Tick your choices and submit (more than one is allowed), or type your answer in this message's thread."
+msgstr ""
+"\n"
+"\n"
+"選択して送信するか（複数選択可）、このメッセージのスレッドに直接入力して答えてください。"
+
+#: internal/bridge/question.go
+msgid ""
+"\n"
+"\n"
+"Press an option, or type your answer in this message's thread."
+msgstr ""
+"\n"
+"\n"
+"選択肢を一つ押すか、このメッセージのスレッドに直接入力して答えてください。"
+
+#: internal/bridge/settled.go
+msgid "Answered at the terminal; no need to reply to this one."
+msgstr "ターミナルで回答済みです。このメッセージへの返信は不要です。"
+
+#: internal/bridge/tools.go
+msgid "a member's codename is required"
+msgstr "メンバーのコードネームが必要です"
+
+#: internal/bridge/tools.go
+msgid "%s was not found: only your owner or an agent of the same owner can be added (%w)"
+msgstr "%s が見つかりません。追加できるのはオーナー本人か、同じオーナーのエージェントだけです（%w）"
+
+#: internal/bridge/tools.go
+msgid "you cannot message yourself"
+msgstr "自分自身にはメッセージを送れません"
+
+#: internal/bridge/tools.go
+msgid "cannot open a conversation with %s: %w"
+msgstr "%s との会話を開けません：%w"
+
+#: internal/bridge/tools.go
+msgid "%s: the room was not found, or you are not in it"
+msgstr "%s：このルームが見つからないか、あなたが参加していません"
+
+#: internal/bridge/tools.go
+msgid "%s: this server does not have agent rooms yet"
+msgstr "%s：このサーバーにはまだエージェントルームの機能がありません"
+
+#: internal/bridge/tools.go
+msgid "%s: %w"
+msgstr "%s：%w"
+
+#: internal/bridge/tools.go
+msgid "the room was not created"
+msgstr "ルームは作成されませんでした"
+
+#: internal/bridge/tools.go
+msgid "channel_id and member are required"
+msgstr "channel_id と member が必要です"
+
+#: internal/bridge/tools.go
+msgid "the member was not added"
+msgstr "メンバーは追加されませんでした"
+
+#: internal/bridge/tools.go
+msgid "channel_id is required"
+msgstr "channel_id が必要です"
+
+#: internal/bridge/tools.go
+msgid "the room was not left"
+msgstr "ルームから退出できませんでした"
+
+#: internal/bridge/tools.go
+msgid "give at least one of title and header"
+msgstr "title と header の少なくとも一方が必要です"
+
+#: internal/bridge/tools.go
+msgid "the room was not updated"
+msgstr "ルームは更新されませんでした"
+
+#: internal/bridge/tools.go
+msgid "there is no DM with your owner yet. Ask your owner to open a conversation with this agent in the chat first"
+msgstr "まだオーナーとの DM がありません。オーナーに、先にチャットでこのエージェントとの会話を開いてもらってください"
+
+#: internal/bridge/tools.go
+msgid "the conversation was not found: %w"
+msgstr "この会話が見つかりません：%w"
+
+#: internal/bridge/tools.go
+msgid "this works only in a DM or an agent room"
+msgstr "DM またはエージェントルームでのみ操作できます"
+
+#: internal/bridge/tools.go
+msgid "the file path must be absolute: %s"
+msgstr "ファイルのパスは絶対パスでなければなりません：%s"
+
+#: internal/bridge/tools.go
+msgid "cannot read the file %s: %w"
+msgstr "ファイル %s を読めません：%w"
+
+#: internal/bridge/tools.go
+msgid "not a regular file: %s"
+msgstr "通常のファイルではありません：%s"
+
+#: internal/bridge/tools.go
+msgid "agentcrew's own settings file may not be uploaded: %s"
+msgstr "agentcrew 自身の設定ファイルはアップロードできません：%s"
+
+#: internal/bridge/tools.go
+msgid "give at least one of text and files"
+msgstr "text と files の少なくとも一方が必要です"
+
+#: internal/bridge/tools.go
+msgid "the message is %d characters long, over the limit of %d. Split it into several, or save it as a file and attach it with files"
+msgstr "メッセージが %d 文字あり、上限の %d を超えています。複数に分けるか、ファイルに保存して files で添付してください"
+
+#: internal/bridge/tools.go
+msgid "a message can carry at most %d files"
+msgstr "1 件のメッセージに添付できるファイルは最大 %d 個です"
+
+#: internal/bridge/tools.go
+msgid "give only one of to and channel_id"
+msgstr "to と channel_id はどちらか一方だけ指定してください"
+
+#: internal/bridge/tools.go
+msgid "uploading %s failed: %w"
+msgstr "%s のアップロードに失敗しました：%w"
+
+#: internal/bridge/tools.go
+msgid "the message was not sent: %w"
+msgstr "メッセージは送信されませんでした：%w"
+
+#: internal/bridge/tools.go
+msgid "file_id is required"
+msgstr "file_id が必要です"
+
+#: internal/bridge/tools.go
+msgid "file_id is not in the right format"
+msgstr "file_id の形式が正しくありません"
+
+#: internal/bridge/tools.go
+msgid "cannot read the file's information: %w"
+msgstr "ファイル情報を読めません：%w"
+
+#: internal/bridge/tools.go
+msgid "the download failed: %w"
+msgstr "ダウンロードに失敗しました：%w"
+
+#: internal/bridge/tools.go
+msgid "cannot read the messages: %w"
+msgstr "メッセージを読めません：%w"
+
+#: internal/bridge/tools.go
+msgid "post_id is required"
+msgstr "post_id が必要です"
+
+#: internal/bridge/tools.go
+msgid "cannot read this thread: %w"
+msgstr "このスレッドを読めません：%w"
+
+#: internal/bridge/tools.go
+msgid "post_id and emoji are required"
+msgstr "post_id と emoji が必要です"
+
+#: internal/bridge/tools.go
+msgid "emoji must be one of: %s"
+msgstr "emoji は次のいずれかにしてください：%s"
+
+#: internal/bridge/tools.go
+msgid "the reaction was not removed: %w"
+msgstr "reaction は削除されませんでした：%w"
+
+#: internal/bridge/tools.go
+msgid "the reaction was not added: %w"
+msgstr "reaction は追加されませんでした：%w"
+
+#: internal/bridge/tools.go
+msgid "cannot read the list of conversations: %w"
+msgstr "会話の一覧を読めません：%w"
+
+#: internal/chat/client.go
+msgid "the server returned an incomplete session"
+msgstr "サーバーから返された session が不完全です"
+
+#: internal/chat/client.go
+msgid "the server returned no file information: %s"
+msgstr "サーバーからファイル情報が返されませんでした：%s"
+
+#: internal/config/config.go
+msgid "the server address must be an http or https URL: %q"
+msgstr "サーバーのアドレスは http または https の URL でなければなりません：%q"
+
+#: internal/config/config.go
+msgid "the settings file %s is malformed: %w"
+msgstr "設定ファイル %s の形式が正しくありません：%w"
+
+#: internal/config/config.go
+msgid "cannot read the settings file %s: %w"
+msgstr "設定ファイル %s を読めません：%w"
+
+#: internal/config/config.go
+msgid "no agentcrew token is set yet; run `agcrew login` first"
+msgstr "agentcrew token がまだ設定されていません。先に `agcrew login` を実行してください"
+
+#: internal/update/update.go
+msgid "%s/latest has no version that can be read"
+msgstr "%s/latest に読み取れるバージョンがありません"
+
+#: internal/update/update.go
+msgid "the download location in %s/latest cannot be used: %s"
+msgstr "%s/latest のダウンロード先は使えません：%s"
+
+#: internal/update/update.go
+msgid "agcrew: the latest release is %s. This build is from source and cannot be compared with it; to update, update the source and build again."
+msgstr "agcrew：最新のリリースは %s です。これはソースからビルドしたバージョンのため、新旧を比較できません。更新するには、ソースを更新してビルドし直してください。"
+
+#: internal/update/update.go
+msgid "agcrew: a new version, %s, is out, newer than this build from source. Update the source and build again to upgrade."
+msgstr "agcrew：新しいバージョン %s があります。ソースからビルドしたこのバージョンより新しいものです。ソースを更新してビルドし直すと更新できます。"
+
+#: internal/update/update.go
+msgid "agcrew: the latest version online is %s and this machine has %s, released 1 day apart. Run `agcrew update` to upgrade."
+msgstr "agcrew：オンラインの最新バージョンは %s、このマシンは %s で、リリース日の差は 1 日です。`agcrew update` を実行して更新してください。"
+
+#: internal/update/update.go
+msgid "agcrew: the latest version online is %s and this machine has %s, released %d days apart. Run `agcrew update` to upgrade."
+msgstr "agcrew：オンラインの最新バージョンは %s、このマシンは %s で、リリース日の差は %d 日です。`agcrew update` を実行して更新してください。"
+
+#: internal/update/update.go
+msgid "agcrew: the latest version online is %s and this machine has %s. Run `agcrew update` to upgrade."
+msgstr "agcrew：オンラインの最新バージョンは %s、このマシンは %s です。`agcrew update` を実行して更新してください。"
+
+#: internal/update/update.go
+msgid "downloading %s failed: %s"
+msgstr "%s のダウンロードに失敗しました：%s"
+
+#: internal/update/update.go
+msgid "%s is unreasonably large"
+msgstr "%s が不自然に大きすぎます"
+
+#: internal/update/update.go
+msgid "%s is not in SHA256SUMS"
+msgstr "SHA256SUMS に %s がありません"
+
+#: internal/update/update.go
+msgid "the archive has no agcrew executable in it"
+msgstr "アーカイブに agcrew の実行ファイルがありません"
+
+#: internal/update/update.go
+msgid "%s has no build for %s/%s: %w"
+msgstr "%s には %s/%s 向けのビルドがありません：%w"
+
+#: internal/update/update.go
+msgid "the SHA-256 of %s does not match SHA256SUMS; not installing"
+msgstr "%s の SHA-256 が SHA256SUMS と一致しないため、インストールしません"
+
+#: internal/update/update.go
+msgid "no permission to write to %s: reinstall the way it was installed, or run agcrew update as a user who may write there"
+msgstr "%s に書き込む権限がありません。インストールしたときと同じ方法で再インストールするか、権限のあるユーザーで agcrew update を実行してください"

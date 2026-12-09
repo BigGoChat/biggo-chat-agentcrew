@@ -60,11 +60,36 @@ AGENTCREW_HEARTBEAT=3s python3 test/e2e/rooms.py   # agent 房間、房間紀錄
 ## 慣例
 
 - **只用 Go**，唯一的外部相依是 `gorilla/websocket`。加相依之前先開 issue 討論。
-- 程式註解用英文，說明「為什麼」而不是「做了什麼」；給使用者看的 CLI 訊息與文件用繁體中文。
+- 程式註解用英文，說明「為什麼」而不是「做了什麼」；文件用繁體中文。
+- **給人看的訊息用英文寫在程式裡，經過 `i18n.T`、`i18n.Tf` 或 `i18n.Errorf` 才說出去**，繁體中文與日文的翻譯放在 `po/`（見下面的「翻譯」）。程式裡不寫中文字串。這包含終端機的輸出、橋接貼到聊天室的訊息，以及工具回給 agent 的錯誤。給模型讀的內容（工具說明、`instructions`、憲法、skill，以及引用憲法條文、告訴 agent 該改怎麼做的拒絕訊息）維持英文，不經過翻譯。
 - `agcrew mcp` 的 stdout 屬於 MCP 協定，給人看的輸出一律走 stderr。
 - **誰的訊息能送進 session 是安全邊界**（見 [docs/security.md](docs/security.md)）。放寬 `deliver` 的任何一條、或上傳與下載路徑的檢查，都要當成權限變更處理，在 PR 說明裡講清楚。
 - 改了行為就同步 `README.md`、`README.en.md` 與 `docs/`。
 - 使用者看得到的變更寫進 `CHANGELOG.md` 的 `[Unreleased]`。
+
+## 翻譯
+
+照 gettext 的慣例，訊息在程式裡以英文寫成，那句英文就是 msgid。`po/zh_TW.po`、`po/ja.po` 是繁體中文與日文的翻譯，旁邊的 `.mo` 是編好的版本，以 `embed` 編進執行檔，所以兩種檔案都要 commit。執行時依語系選語言（`AGENTCREW_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG`），英文不需要目錄，目錄裡沒有的句子也照英文原文說。
+
+新增或修改訊息、或修改翻譯之後：
+
+```bash
+go generate ./po     # 也就是 go run ./cmd/potool
+```
+
+它會從程式找出所有訊息，把每個 `.po` 對齊：新的訊息多一筆空的 `msgstr`（並列在輸出裡），程式不再用的訊息拿掉，再重新編出 `.mo`。接著把空的 `msgstr` 填上，再跑一次。不需要安裝 gettext；`.po` 與 `.mo` 是標準格式，`msgfmt --check`、Poedit 等工具都能讀。
+
+- 訊息的第一個引數必須是字串常值（可以用 `+` 接起來），工具才找得到。
+- 帶引數的訊息，翻譯要用到同樣的引數；順序不同時寫 `%[2]s` 這樣的編號。
+- 不支援 msgctxt 與複數形（`msgid_plural`）。數量會影響句子時，在程式裡分成兩句（參考 `internal/update` 裡 `1 day apart` 與 `%d days apart`）。
+- 一句話不要拆成幾段再接起來，整句交給翻譯，語序才換得過來。
+- 標成 fuzzy（`#, fuzzy`）的翻譯不會編進 `.mo`，也算還沒翻：確認內容後把標記拿掉。
+- 程式要認出自己先前說過的話時（例如找出已經貼過的招呼），用 `i18n.Every` 比對每一種語言的版本。
+- 改了英文原文，那一筆在每個 `.po` 裡都會變成新的訊息（舊的翻譯被拿掉），要重新填上。
+- 要加一種語言：`go run ./cmd/potool <語言>` 建立 `po/<語言>.po`，再到 `internal/i18n` 的 `known`、`catalogs` 與 `install.sh` 的 `msg` 把它加進去。
+- `install.sh` 是獨立的 shell 腳本，三種語言直接寫在裡面的 `msg` 呼叫。
+
+`go test ./internal/i18n` 會在這些情況失敗：有訊息還沒翻、`.po` 留著程式已經沒有的訊息、翻譯的引數與原文不一致、`.mo` 不是目前的 `.po` 編出來的，或程式裡出現中文字串。沒有經過 `i18n` 的英文訊息測試抓不到，要靠審查。其他套件的測試固定用英文原文（各套件的 `lang_test.go`），不受執行測試那台機器的語系影響；端對端腳本比對的是中文，給橋接 `AGENTCREW_LANG=zh`。
 
 ## Pull request
 
@@ -89,14 +114,16 @@ AGENTCREW_HEARTBEAT=3s python3 test/e2e/rooms.py   # agent 房間、房間紀錄
 
 5. 不是 prerelease 的話，同一個流程接著以 `scripts/build-site.sh` 產生 `agentcrew.bgo.one` 的內容並發布到 GitHub Pages，包含首頁、分頁圖示、`cli/install.sh` 與 `cli/latest`。單獨更新首頁或圖示時，在 GitHub Actions 的 Release 工作流程選擇 `main` 並按 **Run workflow**；部署會讀取 GitHub 最新正式版的版本號。
 
-`install.sh` 與 `agcrew update` 不直接問 GitHub，而是讀 `https://agentcrew.bgo.one/cli/latest`，裡面兩行：
+`install.sh` 與 `agcrew update` 不直接問 GitHub，而是讀 `https://agentcrew.bgo.one/cli/latest`，內容是：
 
 ```
 version=0.2.0
 download=https://github.com/BigGoChat/biggo-chat-agentcrew/releases/download
+released.0.2.0=2026-12-01
+released.0.1.0=2026-11-20
 ```
 
-檔案在 `<download>/v<版本>/` 底下；沒有 `download` 那行就是在站台自己的 `download/` 底下。已經裝出去的執行檔只認得這個網域，所以檔案要搬家（例如搬到自己的儲存空間）時改 `download` 就好，網域要一直能用。`latest` 指向最後一次發布的正式版本，所以替舊的版本線補發修正版時要留意。
+檔案在 `<download>/v<版本>/` 底下；沒有 `download` 那行就是在站台自己的 `download/` 底下。`released.<版本>` 是各版本的發布日，`scripts/build-site.sh` 從 `CHANGELOG.md` 的標題（`## [0.2.0] - 2026-12-01`）取出，啟動時的新版本提示用它算出本機的版本落後幾天；標題不是這個格式的版本就沒有這一行，提示照常，只是不講天數。已經裝出去的執行檔只認得這個網域，所以檔案要搬家（例如搬到自己的儲存空間）時改 `download` 就好，網域要一直能用。`latest` 指向最後一次發布的正式版本，所以替舊的版本線補發修正版時要留意。
 
 Pages 只需要設定一次：repo 的 Settings → Pages，來源選「GitHub Actions」，自訂網域填 `agentcrew.bgo.one`，DNS 把它 CNAME 到 `biggochat.github.io`。另外到 Settings → Environments → `github-pages`，在允許部署的來源加上 tag `v*`：預設只允許 `main` 分支，而發版是由 tag 觸發的。
 

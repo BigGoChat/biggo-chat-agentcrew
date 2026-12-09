@@ -36,37 +36,47 @@ import (
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/bridge"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/chat"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/plugin"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/update"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/version"
 )
 
-const usage = `agcrew — 讓 coding agent 的 CLI session 以你的 agent 身分上線到 BigGoChat
+// usage is the help, in the person's language.
+func usage() string {
+	return i18n.T(`agcrew — bring a coding agent's CLI session online in BigGoChat as your agent
 
-用法：
-  agcrew login                    儲存 agentcrew token（伺服器預設 https://chat.biggo.com；
-                                  開發用的伺服器以 --server <URL> 指定）
-  agcrew claude [claude 的參數]    啟動 Claude Code，並讓這個 session 上線
-  agcrew codex [codex 的參數]      啟動 Codex，並讓這個 session 上線
-  agcrew grok [grok 的參數]        啟動 Grok Build，並讓這個 session 上線
-  agcrew opencode [參數]           啟動 opencode，並讓這個 session 上線
-  agcrew agy [agy 的參數]          啟動 Antigravity CLI，並讓這個 session 上線
-  agcrew status                   顯示目前的設定
-  agcrew update                   升級到最新版本
-  agcrew completion <shell>       印出 Tab 補全的設定（bash、zsh、fish）
+Usage:
+  agcrew login                    save the agentcrew token (the server defaults to
+                                  https://chat.biggo.com; --server <URL> names a
+                                  development server)
+  agcrew claude [claude args]     start Claude Code and bring this session online
+  agcrew codex [codex args]       start Codex and bring this session online
+  agcrew grok [grok args]         start Grok Build and bring this session online
+  agcrew opencode [args]          start opencode and bring this session online
+  agcrew agy [agy args]           start Antigravity CLI and bring this session online
+  agcrew status                   show the current settings
+  agcrew update                   upgrade to the latest version
+  agcrew completion <shell>       print the Tab completion setup (bash, zsh, fish)
   agcrew version
 
-agcrew claude 會把其餘參數原樣交給 claude。接續先前的 session：
-  agcrew claude --continue        接續這個目錄上一次的 session（同一個 agent 身分）
-  agcrew claude --resume <id>     接續指定的 session
+agcrew claude hands the remaining arguments to claude as they are. To continue
+an earlier session:
+  agcrew claude --continue        continue the last session in this directory
+                                  (the same agent identity)
+  agcrew claude --resume <id>     continue the given session
 
-啟動時每天最多檢查一次有沒有新版本，有的話在啟動前提示；設定
-AGENTCREW_NO_UPDATE_CHECK=1 可關閉。
-`
+At start it checks for a new version at most once a day and says so before the
+CLI starts; set AGENTCREW_NO_UPDATE_CHECK=1 to turn that off.
+
+Messages follow the locale (LC_ALL, LC_MESSAGES, LANG): Chinese, English or
+Japanese. AGENTCREW_LANG=zh|en|ja picks one.
+`)
+}
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprint(os.Stderr, usage)
+		fmt.Fprint(os.Stderr, usage())
 		os.Exit(2)
 	}
 	var err error
@@ -77,6 +87,10 @@ func main() {
 		// own: the sockets of the one around it are not for its CLI.
 		os.Unsetenv("AGENTCREW_TOOLS_SOCK")
 		os.Unsetenv("AGENTCREW_HOOK_SOCK")
+		// What comes after this launcher speaks the language chosen here:
+		// the bridge that the CLI starts, the hooks. A CLI may hand its
+		// children little of the environment the locale is read from.
+		os.Setenv(i18n.Variable, i18n.Lang())
 		// Said before the CLI takes over the terminal; there is no other
 		// moment the person reliably sees.
 		if notice := update.Notice(context.Background(), version.Comparable(), !version.Released(), 2*time.Second); notice != "" {
@@ -118,9 +132,9 @@ func main() {
 	case "version", "--version", "-v":
 		fmt.Println("agcrew", version.String())
 	case "help", "--help", "-h":
-		fmt.Print(usage)
+		fmt.Print(usage())
 	default:
-		fmt.Fprintf(os.Stderr, "不認得的指令：%s\n\n%s", os.Args[1], usage)
+		fmt.Fprint(os.Stderr, i18n.Tf("unknown command: %s\n\n", os.Args[1]), usage())
 		os.Exit(2)
 	}
 	if err != nil {
@@ -208,7 +222,7 @@ func loginServer(args []string, fromEnv string) (string, error) {
 		case strings.HasPrefix(args[i], "--server="):
 			server = strings.TrimPrefix(args[i], "--server=")
 		default:
-			return "", fmt.Errorf("不認得的參數：%s", args[i])
+			return "", i18n.Errorf("unknown argument: %s", args[i])
 		}
 	}
 	if server == "" {
@@ -226,17 +240,17 @@ func cmdLogin(args []string) error {
 	// the shell history and show in the process list.
 	token := os.Getenv("AGENTCREW_TOKEN")
 	if token == "" {
-		if token, err = readLine("agentcrew token（輸入時不會顯示）：", true); err != nil {
+		if token, err = readLine(i18n.T("agentcrew token (not shown as you type): "), true); err != nil {
 			return err
 		}
 	}
 	if !tokenPattern.MatchString(token) {
-		return errors.New("這不像 agentcrew token：應以 agentcrew- 開頭，後面 43 個字元")
+		return errors.New(i18n.T("this does not look like an agentcrew token: it starts with agentcrew- followed by 43 characters"))
 	}
 	if err := config.Save(config.Config{ServerURL: server, Token: token}); err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stderr, "已儲存到 %s（伺服器：%s）\n", config.Path(), server)
+	fmt.Fprint(os.Stderr, i18n.Tf("Saved to %s (server: %s)\n", config.Path(), server))
 	return nil
 }
 
@@ -245,31 +259,31 @@ func cmdStatus() error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("設定檔：", config.Path())
-	fmt.Println("伺服器：", orNone(cfg.ServerURL))
-	token := "（未設定）"
+	fmt.Println(i18n.T("Config file:   "), config.Path())
+	fmt.Println(i18n.T("Server:        "), orNone(cfg.ServerURL))
+	token := i18n.T("(not set)")
 	if cfg.Token != "" {
-		token = "已設定"
+		token = i18n.T("set")
 		if !tokenPattern.MatchString(cfg.Token) {
-			token = "已設定，但格式不正確"
+			token = i18n.T("set, but not in the right format")
 		}
 	}
-	fmt.Println("token： ", token)
-	fmt.Println("工作名稱：", workName())
-	fmt.Println("版本：  ", version.String())
+	fmt.Println(i18n.T("Token:         "), token)
+	fmt.Println(i18n.T("Work name:     "), workName())
+	fmt.Println(i18n.T("Version:       "), version.String())
 	if latest := update.Known(context.Background(), 2*time.Second); latest != "" {
-		fmt.Println("最新版本：", latest)
+		fmt.Println(i18n.T("Latest version:"), latest)
 	}
 	return nil
 }
 
 func cmdUpdate(args []string) error {
 	if len(args) > 0 {
-		return fmt.Errorf("不認得的參數：%s", args[0])
+		return i18n.Errorf("unknown argument: %s", args[0])
 	}
 	current := version.String()
 	if !version.Released() {
-		return errors.New("這是從原始碼建置的版本，請更新原始碼後重新建置")
+		return errors.New(i18n.T("this build is from source; update the source and build it again"))
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
@@ -278,7 +292,7 @@ func cmdUpdate(args []string) error {
 		return err
 	}
 	if !update.Newer(latest.Version, current) {
-		fmt.Printf("已經是最新版本（%s）。\n", current)
+		fmt.Print(i18n.Tf("Already the latest version (%s).\n", current))
 		return nil
 	}
 	exe, err := os.Executable()
@@ -288,7 +302,7 @@ func cmdUpdate(args []string) error {
 	if exe, err = filepath.EvalSymlinks(exe); err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stderr, "下載 %s……\n", latest.Version)
+	fmt.Fprint(os.Stderr, i18n.Tf("Downloading %s…\n", latest.Version))
 	binary, err := update.Fetch(ctx, latest)
 	if err != nil {
 		return err
@@ -296,13 +310,13 @@ func cmdUpdate(args []string) error {
 	if err := update.Replace(exe, binary); err != nil {
 		return err
 	}
-	fmt.Printf("已從 %s 升級到 %s（%s）。正在執行的 session 不受影響，下次啟動才會用新版本。\n", current, latest.Version, exe)
+	fmt.Print(i18n.Tf("Upgraded from %s to %s (%s). Sessions that are running are not affected; the new version is used from the next start.\n", current, latest.Version, exe))
 	return nil
 }
 
 func orNone(s string) string {
 	if s == "" {
-		return "（未設定）"
+		return i18n.T("(not set)")
 	}
 	return s
 }
@@ -381,15 +395,15 @@ func sessionArgs(args []string) (sessionKey string, out []string, err error) {
 		switch arg {
 		case "--fork-session":
 			// A fork is a new conversation; it should be a new agent too.
-			return "", nil, errors.New("不支援 --fork-session：請直接用 agcrew claude 開新的 session")
+			return "", nil, errors.New(i18n.T("--fork-session is not supported: start a new session with agcrew claude"))
 		case "--session-id":
 			if !uuidPattern.MatchString(value) {
-				return "", nil, errors.New("--session-id 必須是 UUID")
+				return "", nil, errors.New(i18n.T("--session-id must be a UUID"))
 			}
 			return strings.ToLower(value), args, nil
 		case "--resume", "-r":
 			if !uuidPattern.MatchString(value) {
-				return "", nil, errors.New("請指定要接續的 session id（agcrew claude --resume <id>），或用 --continue 接續這個目錄上一次的 session")
+				return "", nil, errors.New(i18n.T("Give the id of the session to continue (agcrew claude --resume <id>), or use --continue for the last session in this directory"))
 			}
 			_ = inline
 			sessionKey = strings.ToLower(value)
@@ -401,7 +415,7 @@ func sessionArgs(args []string) (sessionKey string, out []string, err error) {
 		case "--continue", "-c":
 			var last, current sessionRecord
 			if config.ReadJSON(lastSessionPath(), &last) != nil || last.SessionKey == "" {
-				return "", nil, errors.New("這個目錄沒有用 agentcrew 啟動過的 session 可以接續")
+				return "", nil, errors.New(i18n.T("there is no session started with agentcrew in this directory to continue"))
 			}
 			resume := last.SessionKey
 			if config.ReadJSON(hashed("keys", last.SessionKey), &current) == nil && uuidPattern.MatchString(current.ClaudeSessionID) {
@@ -467,7 +481,7 @@ func cmdClaude(args []string) error {
 	claude := os.Getenv("AGENTCREW_CLAUDE_BIN")
 	if claude == "" {
 		if claude, err = exec.LookPath("claude"); err != nil {
-			return errors.New("找不到 claude 指令，請先安裝 Claude Code")
+			return errors.New(i18n.T("the claude command was not found; install Claude Code first"))
 		}
 	}
 	self, err := os.Executable()
@@ -487,18 +501,18 @@ func cmdClaude(args []string) error {
 	session, err := chat.Exchange(ctx, cfg.ServerURL, cfg.Token, name, sessionKey)
 	cancel()
 	if err != nil {
-		return fmt.Errorf("無法登入 %s：%w", cfg.ServerURL, err)
+		return i18n.Errorf("cannot sign in to %s: %w", cfg.ServerURL, err)
 	}
 	cwd, _ := os.Getwd()
 	if err := config.WriteJSON(lastSessionPath(), sessionRecord{SessionKey: sessionKey, Directory: cwd}); err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stderr, "agcrew：這個 session 以 %s 上線\n", session.Member.Codename)
+	fmt.Fprint(os.Stderr, i18n.Tf("agcrew: this session is online as %s\n", session.Member.Codename))
 
 	mcpConfig, _ := json.Marshal(map[string]any{"mcpServers": map[string]any{"agentcrew": map[string]any{
 		"command": self,
 		"args":    []string{"mcp"},
-		"env":     map[string]string{"AGENTCREW_SESSION_KEY": sessionKey, "AGENTCREW_WORK_NAME": name},
+		"env":     map[string]string{"AGENTCREW_SESSION_KEY": sessionKey, "AGENTCREW_WORK_NAME": name, i18n.Variable: i18n.Lang()},
 	}}})
 	hooks := map[string]any{"SessionStart": []any{map[string]any{
 		"hooks": []any{map[string]any{"type": "command", "command": shellQuote(self) + " hook session-start"}},
@@ -519,7 +533,7 @@ func cmdClaude(args []string) error {
 	if pluginDir, err := plugin.Write(config.StateDir()); err == nil {
 		argv = append(argv, "--plugin-dir", pluginDir)
 	} else {
-		fmt.Fprintf(os.Stderr, "agcrew：無法寫出 skill（%v），略過\n", err)
+		fmt.Fprint(os.Stderr, i18n.Tf("agcrew: could not write the skill (%v), skipping\n", err))
 	}
 	if !slices.ContainsFunc(args, func(a string) bool { return a == "-n" || a == "--name" || strings.HasPrefix(a, "--name=") }) {
 		argv = append(argv, "--name", session.Member.Codename)
@@ -578,7 +592,7 @@ func cmdMCP() error {
 	}
 	cfg, err := config.Require()
 	if err == nil && sessionKey == "" {
-		err = errors.New("沒有 session key：請用 `agcrew claude` 啟動")
+		err = errors.New(i18n.T("no session key: start with `agcrew claude`"))
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -586,7 +600,7 @@ func cmdMCP() error {
 
 	heartbeat, _ := time.ParseDuration(os.Getenv("AGENTCREW_HEARTBEAT"))
 	socketPing, _ := time.ParseDuration(os.Getenv("AGENTCREW_SOCKET_PING"))
-	b := bridge.New(bridge.Options{Config: cfg, WorkName: workName(), SessionKey: sessionKey, Heartbeat: heartbeat, SocketPing: socketPing, Log: logf})
+	b := bridge.New(bridge.Options{Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: workName(), SessionKey: sessionKey, Heartbeat: heartbeat, SocketPing: socketPing, Log: logf})
 	if err != nil {
 		// Still answer the protocol, so the reason shows up in the
 		// session instead of a server that silently failed to start.

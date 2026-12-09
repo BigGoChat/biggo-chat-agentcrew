@@ -18,6 +18,7 @@ import (
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/bridge"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/chat"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 )
 
 // What the launchers of CLIs without channels (Codex, Grok, opencode, agy)
@@ -219,13 +220,13 @@ func signInFirst(ctx context.Context, cfg config.Config, name, sessionKey string
 	session, err := chat.Exchange(exchangeCtx, cfg.ServerURL, cfg.Token, name, sessionKey)
 	cancel()
 	if err != nil {
-		return nil, fmt.Errorf("無法登入 %s：%w", cfg.ServerURL, err)
+		return nil, i18n.Errorf("cannot sign in to %s: %w", cfg.ServerURL, err)
 	}
 	cwd, _ := os.Getwd()
 	if err := config.WriteJSON(lastSessionPath(), sessionRecord{SessionKey: sessionKey, Directory: cwd}); err != nil {
 		return nil, err
 	}
-	fmt.Fprintf(os.Stderr, "agcrew：這個 session 以 %s 上線\n", session.Member.Codename)
+	fmt.Fprint(os.Stderr, i18n.Tf("agcrew: this session is online as %s\n", session.Member.Codename))
 	return session, nil
 }
 
@@ -261,7 +262,7 @@ func serveTools(ctx context.Context, b *bridge.Bridge, socket string, listed fun
 func announceNewConversation(ctx context.Context, b *bridge.Bridge, codename string) {
 	announceCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	b.MemoryCleared(announceCtx, fmt.Sprintf("— `%s` 開了新的對話，先前的對話記憶不在其中。這之前交代的事它不記得了，需要的話請重新說明，或請它讀回聊天紀錄。—", codename))
+	b.MemoryCleared(announceCtx, i18n.Tf("— `%s` started a new conversation, which does not have the memory of the earlier one. It does not remember what it was told before; explain again if needed, or ask it to read the chat history. —", codename))
 }
 
 // runTerminalUI runs the CLI's terminal UI in the foreground until it
@@ -274,7 +275,7 @@ func runTerminalUI(bin string, args, env []string) error {
 	ui.Stdin, ui.Stdout, ui.Stderr = os.Stdin, os.Stdout, os.Stderr
 	ui.Env = env
 	if err := ui.Start(); err != nil {
-		return fmt.Errorf("無法啟動 %s：%w", filepath.Base(bin), err)
+		return i18n.Errorf("cannot start %s: %w", filepath.Base(bin), err)
 	}
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGHUP, syscall.SIGTERM)
@@ -298,7 +299,7 @@ func findCLI(name, envVar, product string) (string, error) {
 	}
 	bin, err := exec.LookPath(name)
 	if err != nil {
-		return "", fmt.Errorf("找不到 %s 指令，請先安裝 %s", name, product)
+		return "", i18n.Errorf("the %s command was not found; install %s first", name, product)
 	}
 	return bin, nil
 }
@@ -344,10 +345,10 @@ func hasFlag(args []string, flags ...string) bool {
 func continueKey() (sessionKey, conversation string, err error) {
 	var last, current sessionRecord
 	if config.ReadJSON(lastSessionPath(), &last) != nil || last.SessionKey == "" {
-		return "", "", errors.New("這個目錄沒有用 agentcrew 啟動過的 session 可以接續")
+		return "", "", errors.New(i18n.T("there is no session started with agentcrew in this directory to continue"))
 	}
 	if config.ReadJSON(hashed("keys", last.SessionKey), &current) != nil || current.ClaudeSessionID == "" {
-		return "", "", errors.New("上一次的 session 沒有留下可接續的對話")
+		return "", "", errors.New(i18n.T("the last session left no conversation to continue"))
 	}
 	return last.SessionKey, current.ClaudeSessionID, nil
 }

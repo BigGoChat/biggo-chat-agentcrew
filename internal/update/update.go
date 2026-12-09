@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 )
 
 // Site is where a build looks for releases. The install script is served
@@ -59,6 +60,9 @@ type Release struct {
 	// Download is what the files of every release are under: those of
 	// this one are at <Download>/v<Version>/<name>.
 	Download string
+	// Dates is the day each release came out ("2026-12-01") by version,
+	// for the releases the site says it of. It is nil when it says none.
+	Dates map[string]string
 }
 
 // Latest is the newest release, as the site's `latest` file has it.
@@ -76,6 +80,8 @@ var versionPattern = regexp.MustCompile(`^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$`)
 //
 //	version=0.2.0
 //	download=https://github.com/…/releases/download
+//	released.0.2.0=2026-12-01
+//	released.0.1.0=2026-11-20
 //
 // Without a download line the files are under the site itself. Lines it
 // does not know are skipped, so that the file can say more later.
@@ -83,23 +89,33 @@ func readLatest(data []byte, site string) (Release, error) {
 	release := Release{Download: site + "/download"}
 	for _, line := range strings.Split(string(data), "\n") {
 		key, value, _ := strings.Cut(strings.TrimSpace(line), "=")
-		switch key {
-		case "version":
+		switch {
+		case key == "version":
 			release.Version = strings.TrimPrefix(value, "v")
-		case "download":
+		case key == "download":
 			release.Download = strings.TrimRight(value, "/")
+		case strings.HasPrefix(key, "released."):
+			// A date is only ever shown in a notice, so one that cannot be
+			// read is left out and the rest of the file still counts.
+			version := strings.TrimPrefix(key, "released.")
+			if _, err := time.Parse(time.DateOnly, value); err == nil && versionPattern.MatchString(version) {
+				if release.Dates == nil {
+					release.Dates = map[string]string{}
+				}
+				release.Dates[version] = value
+			}
 		}
 	}
 	// The version goes into the addresses of the files.
 	if !versionPattern.MatchString(release.Version) {
-		return Release{}, fmt.Errorf("%s/latest 沒有看得懂的版本", site)
+		return Release{}, i18n.Errorf("%s/latest has no version that can be read", site)
 	}
 	// The checksums come from where the files do, so that place is
 	// trusted as much as the site is: it may not be reached over anything
 	// weaker than the site was.
 	where, err := url.Parse(release.Download)
 	if err != nil || where.Host == "" || (where.Scheme != "https" && (where.Scheme != "http" || !strings.HasPrefix(site, "http://"))) {
-		return Release{}, fmt.Errorf("%s/latest 的下載位置不能用：%s", site, release.Download)
+		return Release{}, i18n.Errorf("the download location in %s/latest cannot be used: %s", site, release.Download)
 	}
 	return release, nil
 }
@@ -149,6 +165,22 @@ type checkRecord struct {
 	// Told is the release that a build which cannot be compared with
 	// releases has been told about.
 	Told string `json:"told,omitempty"`
+	// Released is the day each release came out, as the site had it.
+	Released map[string]string `json:"released,omitempty"`
+}
+
+// daysApart is how many days after the release of version older that of
+// version newer came out. It is 0 when the site did not say for both.
+func (r checkRecord) daysApart(older, newer string) int {
+	from, err := time.Parse(time.DateOnly, r.Released[older])
+	if err != nil {
+		return 0
+	}
+	to, err := time.Parse(time.DateOnly, r.Released[newer])
+	if err != nil {
+		return 0
+	}
+	return int(to.Sub(from).Hours() / 24)
 }
 
 func recordPath() string { return filepath.Join(config.StateDir(), "update-check.json") }
@@ -167,6 +199,7 @@ func lookup(ctx context.Context, timeout time.Duration) checkRecord {
 		// start.
 		if err == nil {
 			last.Latest = latest.Version
+			last.Released = latest.Dates
 		}
 		last.CheckedAt = time.Now()
 		_ = config.WriteJSON(recordPath(), last)
@@ -205,15 +238,24 @@ func Notice(ctx context.Context, current string, source bool, timeout time.Durat
 		}
 		last.Told = last.Latest
 		_ = config.WriteJSON(recordPath(), last)
-		return fmt.Sprintf("agcrew：最新的發布版本是 %s。這是從原始碼建置的版本，無從比較新舊；要更新的話，更新原始碼後重新建置。", last.Latest)
+		return i18n.Tf("agcrew: the latest release is %s. This build is from source and cannot be compared with it; to update, update the source and build again.", last.Latest)
 	}
 	if !Newer(last.Latest, current) {
 		return ""
 	}
 	if source {
-		return fmt.Sprintf("agcrew：有新版本 %s，比這個從原始碼建置的版本新。更新原始碼後重新建置即可升級。", last.Latest)
+		return i18n.Tf("agcrew: a new version, %s, is out, newer than this build from source. Update the source and build again to upgrade.", last.Latest)
 	}
-	return fmt.Sprintf("agcrew：有新版本 %s（目前是 %s），執行 `agcrew update` 升級。", last.Latest, current)
+	// Two releases of the same day are no days apart, and that is not
+	// worth saying. One day has a sentence of its own for the languages
+	// that tell one from many.
+	switch days := last.daysApart(current, last.Latest); {
+	case days == 1:
+		return i18n.Tf("agcrew: the latest version online is %s and this machine has %s, released 1 day apart. Run `agcrew update` to upgrade.", last.Latest, current)
+	case days > 1:
+		return i18n.Tf("agcrew: the latest version online is %s and this machine has %s, released %d days apart. Run `agcrew update` to upgrade.", last.Latest, current, days)
+	}
+	return i18n.Tf("agcrew: the latest version online is %s and this machine has %s. Run `agcrew update` to upgrade.", last.Latest, current)
 }
 
 // Asset is the name of the release archive for a version and platform.
@@ -233,14 +275,14 @@ func download(ctx context.Context, url string, limit int64) ([]byte, error) {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("下載 %s 失敗：%s", url, res.Status)
+		return nil, i18n.Errorf("downloading %s failed: %s", url, res.Status)
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
 	if err != nil {
 		return nil, err
 	}
 	if int64(len(data)) > limit {
-		return nil, fmt.Errorf("%s 大得不合理", url)
+		return nil, i18n.Errorf("%s is unreasonably large", url)
 	}
 	return data, nil
 }
@@ -254,7 +296,7 @@ func checksum(sums []byte, name string) (string, error) {
 			return strings.ToLower(fields[0]), nil
 		}
 	}
-	return "", fmt.Errorf("SHA256SUMS 裡沒有 %s", name)
+	return "", i18n.Errorf("%s is not in SHA256SUMS", name)
 }
 
 // binaryFrom pulls the agcrew executable out of a release archive.
@@ -267,7 +309,7 @@ func binaryFrom(archive []byte) ([]byte, error) {
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
-			return nil, errors.New("壓縮檔裡沒有 agcrew 執行檔")
+			return nil, errors.New(i18n.T("the archive has no agcrew executable in it"))
 		}
 		if err != nil {
 			return nil, err
@@ -291,7 +333,7 @@ func Fetch(ctx context.Context, release Release) ([]byte, error) {
 	}
 	want, err := checksum(sums, name)
 	if err != nil {
-		return nil, fmt.Errorf("%s 沒有 %s/%s 的版本：%w", tag, runtime.GOOS, runtime.GOARCH, err)
+		return nil, i18n.Errorf("%s has no build for %s/%s: %w", tag, runtime.GOOS, runtime.GOARCH, err)
 	}
 	archive, err := download(ctx, base+name, 256<<20)
 	if err != nil {
@@ -299,7 +341,7 @@ func Fetch(ctx context.Context, release Release) ([]byte, error) {
 	}
 	got := sha256.Sum256(archive)
 	if hex.EncodeToString(got[:]) != want {
-		return nil, fmt.Errorf("%s 的 SHA-256 與 SHA256SUMS 不符，不安裝", name)
+		return nil, i18n.Errorf("the SHA-256 of %s does not match SHA256SUMS; not installing", name)
 	}
 	return binaryFrom(archive)
 }
@@ -312,7 +354,7 @@ func Replace(exe string, binary []byte) error {
 	tmp, err := os.CreateTemp(dir, ".agcrew-update-*")
 	if err != nil {
 		if errors.Is(err, os.ErrPermission) {
-			return fmt.Errorf("沒有權限寫入 %s：用當初安裝的方式重新安裝，或以有權限的使用者執行 agcrew update", dir)
+			return i18n.Errorf("no permission to write to %s: reinstall the way it was installed, or run agcrew update as a user who may write there", dir)
 		}
 		return err
 	}

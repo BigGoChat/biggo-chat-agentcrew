@@ -3,12 +3,14 @@ package bridge
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"sync"
 	"time"
 
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/chat"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
 )
 
@@ -27,6 +29,14 @@ const cursorSlack = 30_000
 type handledPost struct {
 	ID string `json:"id,omitempty"`
 	At int64  `json:"at"`
+}
+
+type voiceWait struct {
+	ChannelID   string   `json:"channel_id"`
+	ChannelType string   `json:"channel_type"`
+	At          int64    `json:"at"`
+	Recorded    bool     `json:"recorded,omitempty"`
+	AskIDs      []string `json:"ask_ids"`
 }
 
 // state is what has to survive a restart of the bridge so that no message
@@ -50,6 +60,9 @@ type state struct {
 	// with, delivered or not: what tells them from a post that is new but
 	// carries an earlier time.
 	Recent map[string][]handledPost `json:"recent,omitempty"`
+
+	// WaitingVoice keeps outstanding posts eligible even after the cursor passes them.
+	WaitingVoice map[string]voiceWait `json:"waiting_voice,omitempty"`
 
 	// Unseen is, per room, what happened there that was not put in front
 	// of the agent. It is handed over once, with the next message that is
@@ -129,6 +142,9 @@ func (s *state) since(channelID string) int64 {
 func (s *state) handled(channelID, postID string, createAt int64) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if wait, ok := s.WaitingVoice[postID]; ok && wait.ChannelID == channelID {
+		return false
+	}
 	if slices.Contains(s.Delivered, postID) {
 		return true
 	}
@@ -147,6 +163,50 @@ func (s *state) handled(channelID, postID string, createAt int64) bool {
 	return false
 }
 
+// Save the room placeholder and the questions open at arrival together with
+// the wait. A replay after a restart must not take a second snapshot.
+func (s *state) waitForVoice(post *chat.Post, kind string, entry *recordEntry) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.WaitingVoice == nil {
+		s.WaitingVoice = make(map[string]voiceWait)
+	}
+	wait, known := s.WaitingVoice[post.ID]
+	if !known {
+		wait = voiceWait{ChannelID: post.ChannelID, At: post.CreateAt, AskIDs: []string{}}
+		for _, ask := range s.Asks {
+			if ask.matches(post) && ask.At <= post.CreateAt {
+				wait.AskIDs = append(wait.AskIDs, ask.PostID)
+			}
+		}
+	}
+	if known && (kind == "" || kind == wait.ChannelType) && (entry == nil || wait.Recorded) {
+		return nil
+	}
+	if kind != "" {
+		wait.ChannelType = kind
+	}
+	if entry != nil && !wait.Recorded {
+		s.appendUnseen(post.ChannelID, *entry)
+		wait.Recorded = true
+	}
+	s.WaitingVoice[post.ID] = wait
+	return s.save()
+}
+
+func (s *state) waitingVoice(id string) (voiceWait, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	wait, ok := s.WaitingVoice[id]
+	return wait, ok
+}
+
+func (s *state) voiceWaits() map[string]voiceWait {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return maps.Clone(s.WaitingVoice)
+}
+
 func (s *state) wasDelivered(postID string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -158,6 +218,7 @@ func (s *state) wasDelivered(postID string) bool {
 func (s *state) seen(channelID, postID string, createAt int64, delivered bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	delete(s.WaitingVoice, postID)
 	if createAt > s.Cursors[channelID] {
 		s.Cursors[channelID] = createAt
 	}

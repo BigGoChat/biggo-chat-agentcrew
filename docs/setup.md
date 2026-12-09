@@ -79,7 +79,13 @@ agcrew update
 
 到 `agentcrew.bgo.one` 查最新版本，下載、驗證 SHA-256 後換掉目前的執行檔。正在執行的 session 不受影響，下次啟動才用新版本。
 
-`agcrew claude|codex|grok|opencode|agy` 啟動時每天最多檢查一次有沒有新版本，有的話在 CLI 接手終端機之前印一行提示。檢查最多等 2 秒，連不上就跳過。設定 `AGENTCREW_NO_UPDATE_CHECK=1` 可以關閉。從原始碼建置的版本也會提示，不過 `agcrew update` 不會動它，要更新原始碼後重新建置。`agcrew status` 會列出目前與最新的版本。
+`agcrew claude|codex|grok|opencode|agy` 啟動時每天最多檢查一次有沒有新版本，有的話每次啟動都在 CLI 接手終端機之前印一行提示：線上的最新版本、本機的版本、兩個版本的發布日相差幾天，以及用 `agcrew update` 升級。檢查最多等 2 秒，連不上就跳過。設定 `AGENTCREW_NO_UPDATE_CHECK=1` 可以關閉。從原始碼建置的版本也會提示，不過 `agcrew update` 不會動它，要更新原始碼後重新建置。`agcrew status` 會列出目前與最新的版本。
+
+## 語言
+
+`agcrew` 與安裝腳本的訊息有繁體中文、英文、日文三種，依語系決定：依序看 `LC_ALL`、`LC_MESSAGES`、`LANG`，`zh` 開頭用中文、`ja` 開頭用日文，其餘（包含沒有設定語系）用英文。語系不是 `C` 時，`LANGUAGE` 列出的偏好順序優先。要直接指定就設 `AGENTCREW_LANG=zh`、`en` 或 `ja`。這份文件引用的訊息是中文版，其他語言下看到的是同一句話的翻譯。
+
+橋接貼到聊天室的訊息（核准請求、上線的招呼、暫停送達的通知）也是同一個語言，以啟動 `agcrew` 的那個終端機為準。
 
 ## 本機檔案與環境變數
 
@@ -96,6 +102,8 @@ agcrew update
 | `AGENTCREW_SERVER_URL`、`AGENTCREW_TOKEN` | 蓋過設定檔裡的伺服器與 token |
 | `AGENTCREW_WORK_NAME` | 代號前半的工作名稱 |
 | `AGENTCREW_NO_UPDATE_CHECK` | 設了就不檢查新版本 |
+| `AGENTCREW_LANG` | 訊息的語言：`zh`、`en` 或 `ja`，蓋過語系設定 |
+| `AGENTCREW_NO_SILENT` | 設了之後，助理在房間裡互相點名的訊息不再以無聲送出 |
 
 ## 解除安裝
 

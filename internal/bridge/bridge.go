@@ -16,11 +16,13 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/BigGoChat/biggo-chat-agentcrew/docs"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/chat"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/mcp"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/plugin"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/version"
@@ -51,14 +53,21 @@ type Options struct {
 	// standing instructions of its own (opencode's instruction files), so
 	// Instructions need not carry it in the first message.
 	ConstitutionGiven bool
-	Log               func(format string, args ...any)
+	// NoSilent has what one agent says to another in a room ring for the
+	// owner like any other message (see quiet).
+	NoSilent bool
+	Log      func(format string, args ...any)
 }
 
 type Bridge struct {
 	opt    Options
 	client *chat.Client
-	mcp    *mcp.Server
-	state  *state
+	// noSilent is set when the server is known not to know the word a
+	// message is sent without a sound with: found by an earlier session
+	// (see silentUnknownPath), or by this one.
+	noSilent atomic.Bool
+	mcp      *mcp.Server
+	state    *state
 
 	greetMu    sync.Mutex
 	signMu     sync.Mutex
@@ -95,6 +104,7 @@ type Bridge struct {
 }
 
 type heldPost struct {
+	event       string
 	post        *chat.Post
 	channelType string
 }
@@ -120,6 +130,7 @@ func New(opt Options) *Bridge {
 	if opt.SessionKey != "" && opt.Config.ServerURL != "" {
 		b.state = loadState(opt.Config.ServerURL, opt.SessionKey)
 	}
+	b.noSilent.Store(silentIsUnknown(opt.Config.ServerURL))
 	b.client.Reauth = func(ctx context.Context) bool { return b.signIn(ctx, true) == nil }
 	b.mcp = &mcp.Server{
 		Name:    "agentcrew",
@@ -247,7 +258,7 @@ func (b *Bridge) signIn(ctx context.Context, force bool) error {
 	if err != nil {
 		if blocked(err) {
 			b.mu.Lock()
-			b.fatal = fmt.Errorf("無法以 agentcrew 身分登入：%w", err)
+			b.fatal = i18n.Errorf("cannot sign in as an agentcrew agent: %w", err)
 			b.mu.Unlock()
 		}
 		return err
@@ -289,9 +300,16 @@ func (b *Bridge) greetOwner(ctx context.Context, dm string) {
 		return
 	}
 	if pending || last != "" {
-		message := fmt.Sprintf("嗨！我是 %s，已經上線了。你可以直接在這裡交代工作，或先問我「你現在開啟的是哪個資料夾？」", member.Codename)
 		// A previous process may have posted successfully but lost the reply
-		// or exited before saving state. Only count this member's own post.
+		// or exited before saving state. Only count this member's own post,
+		// in whatever language that process said it: this one may be an
+		// upgrade, or run under another locale.
+		formats := i18n.Every("Hi! I'm %s, and I'm online now. You can give me work right here, or start by asking me “Which folder do you have open?”")
+		message := fmt.Sprintf(formats[0], member.Codename)
+		greetings := map[string]bool{}
+		for _, format := range formats {
+			greetings[fmt.Sprintf(format, member.Codename)] = true
+		}
 		history, err := b.client.PostsSince(ctx, dm, max(0, member.CreateAt-1))
 		if err != nil {
 			b.opt.Log("checking first greeting: %v", err)
@@ -299,7 +317,7 @@ func (b *Bridge) greetOwner(ctx context.Context, dm string) {
 		}
 		found := false
 		for _, post := range history.Posts {
-			if post.UserID == member.UserID && post.Message == message {
+			if post.UserID == member.UserID && greetings[post.Message] {
 				found = true
 				break
 			}
@@ -333,7 +351,7 @@ func (b *Bridge) Member(wait time.Duration) (*chat.Member, error) {
 			return nil, fatal
 		}
 		if time.Now().After(deadline) {
-			return nil, errors.New("尚未連上聊天伺服器，稍後再試")
+			return nil, errors.New(i18n.T("not connected to the chat server yet; try again shortly"))
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
@@ -365,7 +383,7 @@ func (b *Bridge) watchCleared(ctx context.Context) {
 				continue
 			}
 			postCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-			b.MemoryCleared(postCtx, fmt.Sprintf("— `%s` 的對話記憶已清除（/clear）。這之前交代的事它不記得了，需要的話請重新說明，或請它讀回聊天紀錄。—", member.Codename))
+			b.MemoryCleared(postCtx, i18n.Tf("— The conversation memory of `%s` was cleared (/clear). It does not remember what it was told before; explain again if needed, or ask it to read the chat history. —", member.Codename))
 			cancel()
 		}
 	}
@@ -401,25 +419,21 @@ func (b *Bridge) Run(ctx context.Context) {
 		b.mu.Lock()
 		b.stopListen = stopListen
 		b.mu.Unlock()
-		replaced := false
+		var workers sync.WaitGroup
 		err := chat.Listen(listenCtx, b.opt.Config.ServerURL, b.client.Token(), b.opt.SocketPing,
 			func() {
 				backoff = time.Second
 				b.deliverMu.Lock()
 				b.catching = true
 				b.deliverMu.Unlock()
-				go b.catchUp(listenCtx)
-				go b.heartbeat(listenCtx)
+				workers.Go(func() { b.catchUp(listenCtx) })
+				workers.Go(func() { b.heartbeat(listenCtx) })
 			},
 			func(event *chat.Event) {
 				switch event.Event {
-				case "posted":
+				case "posted", "post_edited", "post_deleted":
 					if post, channelType, ok := event.PostedPost(); ok {
-						b.incoming(listenCtx, post, channelType)
-					}
-				case "post_edited", "post_deleted":
-					if post, _, ok := event.PostedPost(); ok && (event.Event == "post_deleted" || b.textEdited(post)) {
-						go b.changed(listenCtx, post, event.Event == "post_deleted")
+						b.incoming(listenCtx, heldPost{event.Event, post, channelType})
 					}
 				case "group_added", "user_added":
 					// Being put in a room is not a message to the agent
@@ -443,8 +457,10 @@ func (b *Bridge) Run(ctx context.Context) {
 		b.mu.Lock()
 		b.stopListen = nil
 		b.mu.Unlock()
-		replaced = listenCtx.Err() != nil
+		replaced := listenCtx.Err() != nil
 		stopListen()
+		// Finish draining this socket before the next one starts its own catch-up.
+		workers.Wait()
 		if ctx.Err() != nil {
 			return
 		}
@@ -476,6 +492,7 @@ func (b *Bridge) heartbeat(ctx context.Context) {
 				}
 				continue
 			}
+			b.expireVoices(ctx)
 			b.greetOwner(ctx, b.resolveOwner(ctx))
 		}
 	}
@@ -489,9 +506,7 @@ func (b *Bridge) catchUp(ctx context.Context) {
 		b.deliverMu.Lock()
 		held := b.held
 		b.held, b.catching = nil, false
-		for _, h := range held {
-			b.deliver(ctx, h.post, h.channelType)
-		}
+		b.replay(ctx, held)
 		b.deliverMu.Unlock()
 	}()
 
@@ -509,29 +524,117 @@ func (b *Bridge) catchUp(ctx context.Context) {
 		list, err := b.client.PostsSince(ctx, channel.ID, max(b.state.since(channel.ID)-1, 0))
 		if err != nil {
 			b.opt.Log("catch-up: reading %s failed: %v", channel.ID, err)
-			continue
+			list = nil
 		}
-		posts := make([]*chat.Post, 0, len(list.Posts))
-		for _, post := range list.Posts {
-			posts = append(posts, post)
+		posts := map[string]*chat.Post{}
+		if list != nil && list.Posts != nil {
+			posts = list.Posts
 		}
-		sort.Slice(posts, func(i, j int) bool { return posts[i].CreateAt < posts[j].CreateAt })
-		b.deliverMu.Lock()
+		for id, wait := range b.state.voiceWaits() {
+			if wait.ChannelID == channel.ID && posts[id] == nil {
+				if post := b.readWaitingVoice(ctx, id, wait); post != nil {
+					posts[id] = post
+				}
+			}
+		}
+		batch := make([]heldPost, 0, len(posts))
 		for _, post := range posts {
-			b.deliver(ctx, post, channel.Type)
+			batch = append(batch, heldPost{"posted", post, channel.Type})
 		}
+		sort.Slice(batch, func(i, j int) bool { return batch[i].post.CreateAt < batch[j].post.CreateAt })
+		b.deliverMu.Lock()
+		b.held = slices.DeleteFunc(b.held, func(h heldPost) bool {
+			if h.post.ChannelID != channel.ID {
+				return false
+			}
+			batch = append(batch, h)
+			return true
+		})
+		b.replay(ctx, batch)
 		b.deliverMu.Unlock()
 	}
 }
 
-func (b *Bridge) incoming(ctx context.Context, post *chat.Post, channelType string) {
+// Reconcile each post before delivering anything that may quote the room
+// record. A REST snapshot and a queued socket event may arrive in either
+// order; deletion is final and transcription cannot go back to pending.
+func (b *Bridge) replay(ctx context.Context, batch []heldPost) {
+	latest := make(map[string]*chat.Post, len(batch))
+	for _, h := range batch {
+		post := h.post
+		if h.event == "post_deleted" && post.DeleteAt == 0 {
+			tombstone := *post
+			tombstone.DeleteAt = 1
+			post = &tombstone
+		}
+		old := latest[post.ID]
+		if old != nil && post.DeleteAt == 0 {
+			status, _ := post.VoiceTranscript()
+			prev, _ := old.VoiceTranscript()
+			if old.DeleteAt != 0 || (status == "pending" && prev != "" && prev != "pending") {
+				continue
+			}
+			if !(prev == "pending" && status != "" && status != "pending") &&
+				postRevision(old) > postRevision(post) {
+				continue
+			}
+		}
+		latest[post.ID] = post
+	}
+	for _, post := range latest {
+		status, _ := post.VoiceTranscript()
+		if post.DeleteAt != 0 || post.EditAt != 0 || (status != "" && status != "pending") {
+			b.state.amendUnseen(post, post.DeleteAt != 0)
+		}
+	}
+	for _, h := range batch {
+		h.post = latest[h.post.ID]
+		if h.event == "post_edited" && h.post.DeleteAt != 0 {
+			continue
+		}
+		b.handlePostEvent(ctx, h)
+	}
+}
+
+func (b *Bridge) incoming(ctx context.Context, h heldPost) {
 	b.deliverMu.Lock()
 	defer b.deliverMu.Unlock()
 	if b.catching {
-		b.held = append(b.held, heldPost{post, channelType})
+		b.held = append(b.held, h)
 		return
 	}
-	b.deliver(ctx, post, channelType)
+	b.handlePostEvent(ctx, h)
+}
+
+// Edits and deletions share the posted event queue so a fast transcription
+// or withdrawal cannot overtake its pending post during catch-up.
+func (b *Bridge) handlePostEvent(ctx context.Context, h heldPost) {
+	post := h.post
+	switch h.event {
+	case "voice_retry":
+		if _, waiting := b.state.waitingVoice(post.ID); waiting {
+			if post.DeleteAt != 0 {
+				b.discardPost(post)
+			} else {
+				b.routeVoice(ctx, post, h.channelType)
+			}
+		}
+	case "posted":
+		b.deliver(ctx, post, h.channelType)
+	case "post_deleted":
+		if !b.state.handled(post.ChannelID, post.ID, post.CreateAt) {
+			b.discardPost(post)
+			return
+		}
+		b.changed(ctx, post, true)
+	case "post_edited":
+		if b.deliverVoiceUpdate(ctx, post, h.channelType) {
+			return
+		}
+		if b.textEdited(post) {
+			b.changed(ctx, post, false)
+		}
+	}
 }
 
 // changed tells the agent that a message it was given has since been
@@ -543,11 +646,7 @@ func (b *Bridge) changed(ctx context.Context, post *chat.Post, deleted bool) {
 		return
 	}
 	if !b.state.wasDelivered(post.ID) {
-		limit := agentHeadRunes
-		if post.UserID == member.OwnerID {
-			limit = ownerHeadRunes
-		}
-		b.state.amendUnseen(post.ChannelID, post.ID, head(post.Message, limit), deleted)
+		b.state.amendUnseen(post, deleted)
 		return
 	}
 	role := b.crewRole(ctx, member, post.UserID)
@@ -574,8 +673,6 @@ func (b *Bridge) changed(ctx context.Context, post *chat.Post, deleted bool) {
 		meta["change"] = "deleted"
 		content = "[This earlier message was deleted by its author. Disregard it if you have not acted on it yet.]"
 	}
-	b.deliverMu.Lock()
-	defer b.deliverMu.Unlock()
 	_ = b.push(content, meta)
 }
 
@@ -603,7 +700,8 @@ func (b *Bridge) deliver(ctx context.Context, post *chat.Post, channelType strin
 	// Every post in a room moves the count of how far the agents have gone
 	// without the owner, this agent's own posts too (see limits.go).
 	private := channelType == "D" && ownerDM != "" && post.ChannelID != ownerDM
-	if post.Type == "" && post.DeleteAt == 0 && channelType == "G" {
+	wait, _ := b.state.waitingVoice(post.ID)
+	if post.Type == "" && post.DeleteAt == 0 && channelType == "G" && wait.ChannelType == "" {
 		b.countExchange(ctx, member, post)
 	}
 	if post.UserID == member.UserID || post.DeleteAt != 0 {
@@ -631,6 +729,22 @@ func (b *Bridge) deliver(ctx context.Context, post *chat.Post, channelType strin
 	role := b.crewRole(ctx, member, post.UserID)
 	if role == "" {
 		b.opt.Log("dropped post %s from %s: not in this crew", post.ID, post.UserID)
+		skip()
+		return
+	}
+	if status, _ := post.VoiceTranscript(); status == "pending" && time.Since(time.UnixMilli(post.CreateAt)) < voiceTimeout {
+		var entry *recordEntry
+		if channelType == "G" && !wait.Recorded && !mentions(post.Message, member.Codename) {
+			e := entryFor(post, role, b.userName(ctx, post.UserID), b.roomAgents(ctx, post.ChannelID))
+			entry = &e
+		}
+		if err := b.state.waitForVoice(post, channelType, entry); err != nil {
+			b.opt.Log("saving pending voice message: %v", err)
+		}
+		return
+	}
+	if wait.Recorded {
+		b.state.amendUnseen(post, false)
 		skip()
 		return
 	}
@@ -692,7 +806,7 @@ func (b *Bridge) deliver(ctx context.Context, post *chat.Post, channelType strin
 						// Typed, not pressed: the buttons are still up.
 						go b.closeAsk(pending.postID, "answered_in_text")
 					}
-				} else if _, err := b.client.CreatePost(ctx, post.ChannelID, "這個請求已經在終端機上回答過了，這則回覆不算數。", pending.postID, nil); err != nil {
+				} else if _, err := b.client.CreatePost(ctx, post.ChannelID, i18n.T("This request was already answered at the terminal, so this reply does not count."), pending.postID, nil); err != nil {
 					b.opt.Log("note on answered request not posted: %v", err)
 				}
 				if err := b.state.seen(post.ChannelID, post.ID, post.CreateAt, true); err != nil {
@@ -749,7 +863,7 @@ func (b *Bridge) deliver(ctx context.Context, post *chat.Post, channelType strin
 	b.state.clearNotices(len(w.notices))
 	b.noteEdit(post)
 	if role == "owner" {
-		b.ownerSpoke(post)
+		b.ownerSpoke(post, wait.AskIDs)
 	}
 	if channelType == "G" {
 		// Handed over once: the agent has now been shown all of it.
@@ -962,7 +1076,7 @@ func humanSize(n int64) string {
 // are listed, not downloaded: the agent fetches the ones it needs.
 func postText(post *chat.Post) string {
 	var sb strings.Builder
-	sb.WriteString(post.Message)
+	sb.WriteString(postBody(post))
 	files := post.Metadata.Files
 	if len(files) == 0 && len(post.FileIDs) == 0 {
 		return sb.String()
@@ -1108,7 +1222,7 @@ func (b *Bridge) askOwner(ctx context.Context, code string, a Approval, answer f
 	b.mu.Unlock()
 
 	preview := strings.ReplaceAll(clip(a.Input, 1500), "~~~", "~ ~ ~")
-	message := fmt.Sprintf("🔐 要求核准：**%s**\n%s\n~~~\n%s\n~~~\n回覆 `yes %s` 允許，`no %s` 拒絕。",
+	message := i18n.Tf("🔐 Approval requested: **%s**\n%s\n~~~\n%s\n~~~\nReply `yes %s` to allow, `no %s` to deny.",
 		clip(a.Tool, 100), clip(a.Description, 500), preview, code, code)
 	// With the request as props the owner's client shows two buttons. The
 	// sentence about typing stays for the clients that do not.

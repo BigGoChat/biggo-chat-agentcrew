@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/chat"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 )
 
 // Some CLIs have a tool with which the model asks its user to choose. The
@@ -126,11 +127,11 @@ func (b *Bridge) AskQuestions(ctx context.Context, from string, questions []Ques
 // buttons and because a label alone says little.
 func (b *Bridge) postQuestion(ctx context.Context, ownerDM, from string, q Question) (postID string, buttons bool, err error) {
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "❓ **%s 問你", clip(from, 40))
 	if header := strings.TrimSpace(q.Header); header != "" {
-		fmt.Fprintf(&sb, "：%s", clip(header, 80))
+		sb.WriteString(i18n.Tf("❓ **%s asks you: %s**\n", clip(from, 40), clip(header, 80)))
+	} else {
+		sb.WriteString(i18n.Tf("❓ **%s asks you**\n", clip(from, 40)))
 	}
-	sb.WriteString("**\n")
 	sb.WriteString(clip(strings.TrimSpace(q.Text), 2000))
 	raw := make([]string, 0, len(q.Options))
 	if len(q.Options) > 0 {
@@ -140,18 +141,18 @@ func (b *Bridge) postQuestion(ctx context.Context, ownerDM, from string, q Quest
 		raw = append(raw, o.Label)
 		fmt.Fprintf(&sb, "\n- **%s**", clip(strings.TrimSpace(o.Label), 200))
 		if description := strings.TrimSpace(o.Description); description != "" {
-			fmt.Fprintf(&sb, "：%s", clip(description, 300))
+			sb.WriteString(i18n.T(": ") + clip(description, 300))
 		}
 	}
 	labels, optionsErr := askOptions(raw)
 	switch {
 	case optionsErr != nil:
 		labels = nil
-		sb.WriteString("\n\n在這則的討論串回覆你的答案。")
+		sb.WriteString(i18n.T("\n\nReply with your answer in this message's thread."))
 	case q.Multiple:
-		sb.WriteString("\n\n勾選後送出（可複選），或在這則的討論串直接打字回答。")
+		sb.WriteString(i18n.T("\n\nTick your choices and submit (more than one is allowed), or type your answer in this message's thread."))
 	default:
-		sb.WriteString("\n\n按一個選項，或在這則的討論串直接打字回答。")
+		sb.WriteString(i18n.T("\n\nPress an option, or type your answer in this message's thread."))
 	}
 	postCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()

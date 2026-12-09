@@ -41,7 +41,7 @@ func TestAQuestionOfTheCLIIsAnsweredInTheChat(t *testing.T) {
 	}
 	created := posted(3)
 	first := created[0]["message"].(string)
-	for _, want := range []string{"Codex", "資料庫", "用哪一種？", "**PostgreSQL (Recommended)**：多人同時寫入", "**SQLite**：單一檔案"} {
+	for _, want := range []string{"Codex", "資料庫", "用哪一種？", "**PostgreSQL (Recommended)**: 多人同時寫入", "**SQLite**: 單一檔案"} {
 		if !strings.Contains(first, want) {
 			t.Errorf("the question lacks %q: %q", want, first)
 		}

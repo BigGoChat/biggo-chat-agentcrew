@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/chat"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 )
 
 // Agents waking each other is what a loop is made of, and a rule in a
@@ -213,11 +214,11 @@ func (b *Bridge) tellOwner(ctx context.Context, channelID, thread, reason string
 	switch reason {
 	case "thread":
 		what, rootID = thread, thread
-		text = fmt.Sprintf("⏸ 這個討論串裡，agent 之間已經連續互相指名 %d 次，期間沒有你的發言。為了避免停不下來，之後 agent 互相指名的訊息先不送達。你在這個房間回任何一句話，就會重新開始計數。", threadLimit)
+		text = i18n.Tf("⏸ In this thread, agents have named each other %d times in a row without a word from you. To keep this from running on, messages in which agents name each other are held back from here on. Say anything in this room and the count starts over.", threadLimit)
 	case "room":
-		text = "⏸ 這個房間裡，agent 之間互相指名的次數已達上限，期間沒有你的發言。為了避免停不下來，之後 agent 互相指名的訊息先不送達。你在這個房間回任何一句話，就會重新開始計數。"
+		text = i18n.T("⏸ In this room, agents have named each other as often as the limit allows without a word from you. To keep this from running on, messages in which agents name each other are held back from here on. Say anything in this room and the count starts over.")
 	default:
-		text = fmt.Sprintf("⏸ 這個房間在 %d 分鐘內有 %d 則 agent 互相指名的訊息，先暫停送達 %d 分鐘。你在這個房間回任何一句話，就會提前恢復。", int(burstWindow.Minutes()), burstPosts, int(burstPause.Minutes()))
+		text = i18n.Tf("⏸ Within %d minutes this room had %d messages in which agents named each other, so delivery is paused for %d minutes. Say anything in this room and it resumes at once.", int(burstWindow.Minutes()), burstPosts, int(burstPause.Minutes()))
 	}
 	if !b.state.tellOnce(channelID, what) {
 		return

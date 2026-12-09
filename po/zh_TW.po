@@ -1,0 +1,839 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: agentcrew\n"
+"Language: zh_TW\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: cmd/agcrew/agy.go
+msgid "agcrew agy only starts the interactive interface; run subcommands with agy %s directly"
+msgstr "agcrew agy 只啟動互動式介面；子指令請直接執行 agy %s"
+
+#: cmd/agcrew/agy.go
+msgid "agcrew agy is for the interactive interface only; one-shot options such as -p are not supported"
+msgstr "agcrew agy 只用於互動式介面，不支援 -p 等單次執行的參數"
+
+#: cmd/agcrew/agy.go
+msgid "--remote-agent is not supported: the conversation runs remotely, and the bridge on this machine cannot reach it"
+msgstr "不支援 --remote-agent：對話在遠端執行，這台機器上的橋接送不進去"
+
+#: cmd/agcrew/agy.go
+msgid "--log-file is managed by agcrew agy and cannot be set"
+msgstr "--log-file 由 agcrew agy 自己管理，不能指定"
+
+#: cmd/agcrew/agy.go
+msgid "Give the id of the conversation to continue (agcrew agy --conversation <id>), or use --continue for the last session in this directory"
+msgstr "請指定要接續的對話 id（agcrew agy --conversation <id>），或用 --continue 接續這個目錄上一次的 session"
+
+#: cmd/agcrew/agy.go
+msgid "This conversation was not started with agcrew agy, so agy will not let it use the agentcrew tools. Start a new session with agcrew agy"
+msgstr "這個對話不是用 agcrew agy 啟動的，agy 不會讓它使用 agentcrew 的工具。請用 agcrew agy 開新的 session"
+
+#: cmd/agcrew/agy.go
+msgid "cannot read the file given with --settings: %w"
+msgstr "讀不到 --settings 指定的檔案：%w"
+
+#: cmd/agcrew/agy.go
+msgid "--settings is not a JSON object: %w"
+msgstr "--settings 不是 JSON 物件：%w"
+
+#: cmd/agcrew/agy.go
+msgid "cannot create the additional workspace directory for agy: %w"
+msgstr "無法建立 agy 的附加工作區目錄：%w"
+
+#: cmd/agcrew/agy.go
+msgid "%s already exists and is not a directory that belongs to this user alone"
+msgstr "%s 已存在，而且不是只屬於這個使用者的目錄"
+
+#: cmd/agcrew/agy.go
+msgid "could not connect to agy in time"
+msgstr "在時限內連不上 agy"
+
+#: cmd/agcrew/agy.go
+msgid "Antigravity CLI wants to run an action (%s)"
+msgstr "Antigravity CLI 要執行的動作（%s）"
+
+#: cmd/agcrew/agy.go
+#: cmd/agcrew/codex.go
+#: internal/bridge/question.go
+msgid ": "
+msgstr "："
+
+#: cmd/agcrew/agy.go
+msgid "— `%s` cannot reach agy, so chat messages are not getting into this session. Please restart it. —"
+msgstr "— `%s` 連不上 agy，聊天訊息送不進這個 session。請重新啟動它。—"
+
+#: cmd/agcrew/codex.go
+msgid "Give the id of the session to continue (agcrew codex resume <id>), or use --continue for the last session in this directory"
+msgstr "請指定要接續的 session id（agcrew codex resume <id>），或用 --continue 接續這個目錄上一次的 session"
+
+#: cmd/agcrew/codex.go
+msgid "%s did not start in time"
+msgstr "%s 沒有在時限內啟動"
+
+#: cmd/agcrew/codex.go
+msgid "%s exited right after starting"
+msgstr "%s 啟動後就結束了"
+
+#: cmd/agcrew/codex.go
+msgid "cannot start codex app-server: %w"
+msgstr "無法啟動 codex app-server：%w"
+
+#: cmd/agcrew/codex.go
+#: cmd/agcrew/opencode.go
+msgid "%w (log: %s)"
+msgstr "%w（記錄在 %s）"
+
+#: cmd/agcrew/codex.go
+msgid "cannot connect to codex app-server: %w"
+msgstr "無法連上 codex app-server：%w"
+
+#: cmd/agcrew/codex.go
+msgid "cannot reach the agentcrew bridge (it is started by `agcrew codex`): %w"
+msgstr "連不上 agentcrew 的橋接（它由 `agcrew codex` 啟動）：%w"
+
+#: cmd/agcrew/codex.go
+msgid "Codex wants to run a command"
+msgstr "Codex 要執行指令"
+
+#: cmd/agcrew/codex.go
+msgid "Codex wants to run a command (in %s)"
+msgstr "Codex 要執行指令（在 %s）"
+
+#: cmd/agcrew/codex.go
+msgid "Run a command"
+msgstr "執行指令"
+
+#: cmd/agcrew/codex.go
+msgid "(see the terminal for the content)"
+msgstr "（內容請看終端機）"
+
+#: cmd/agcrew/codex.go
+msgid "Codex wants to change files"
+msgstr "Codex 要修改檔案"
+
+#: cmd/agcrew/codex.go
+msgid "Change files"
+msgstr "修改檔案"
+
+#: cmd/agcrew/completion.go
+msgid "Start %s and bring this session online"
+msgstr "啟動 %s，並讓這個 session 上線"
+
+#: cmd/agcrew/completion.go
+msgid "%s completion for %s. Add this to %s:"
+msgstr "%s 的 %s 補全。在 %s 加上："
+
+#: cmd/agcrew/completion.go
+msgid "commands"
+msgstr "指令"
+
+#: cmd/agcrew/completion.go
+msgid "Save the agentcrew token"
+msgstr "儲存 agentcrew token"
+
+#: cmd/agcrew/completion.go
+msgid "Show the current settings"
+msgstr "顯示目前的設定"
+
+#: cmd/agcrew/completion.go
+msgid "Upgrade to the latest version"
+msgstr "升級到最新版本"
+
+#: cmd/agcrew/completion.go
+msgid "Show the version"
+msgstr "顯示版本"
+
+#: cmd/agcrew/completion.go
+msgid "Print the Tab completion setup for a shell"
+msgstr "印出 shell 的 Tab 補全設定"
+
+#: cmd/agcrew/completion.go
+msgid "URL of the server"
+msgstr "伺服器的網址"
+
+#: cmd/agcrew/completion.go
+msgid "Continue the last session in this directory"
+msgstr "接續這個目錄上一次的 session"
+
+#: cmd/agcrew/completion.go
+msgid "Continue the given session"
+msgstr "接續指定的 session"
+
+#: cmd/agcrew/completion.go
+msgid "Choose the model"
+msgstr "指定模型"
+
+#: cmd/agcrew/completion.go
+msgid "Continue the given conversation"
+msgstr "接續指定的對話"
+
+#: cmd/agcrew/completion.go
+msgid "no completion for %s; bash, zsh and fish are supported"
+msgstr "沒有 %s 的補全，支援的是 bash、zsh、fish"
+
+#: cmd/agcrew/completion.go
+msgid "usage: agcrew completion bash|zsh|fish"
+msgstr "用法：agcrew completion bash|zsh|fish"
+
+#: cmd/agcrew/grok.go
+msgid "agcrew grok is for the interactive interface only; one-shot options such as -p are not supported"
+msgstr "agcrew grok 只用於互動式介面，不支援 -p 等單次執行的參數"
+
+#: cmd/agcrew/grok.go
+msgid "--fork-session and --session-id are not supported: start a new session with agcrew grok"
+msgstr "不支援 --fork-session、--session-id：請直接用 agcrew grok 開新的 session"
+
+#: cmd/agcrew/grok.go
+msgid "agcrew grok manages the leader itself; --leader-socket and --no-leader cannot be given"
+msgstr "agcrew grok 自己管理 leader，不能指定 --leader-socket 或 --no-leader"
+
+#: cmd/agcrew/grok.go
+msgid "Give the id of the session to continue (agcrew grok --resume <id>), or use --continue for the last session in this directory"
+msgstr "請指定要接續的 session id（agcrew grok --resume <id>），或用 --continue 接續這個目錄上一次的 session"
+
+#: cmd/agcrew/grok.go
+msgid "Grok wants to run an action (%s)"
+msgstr "Grok 要執行的動作（%s）"
+
+#: cmd/agcrew/grok.go
+msgid "cannot start the grok leader: %w (log: %s)"
+msgstr "無法啟動 grok 的 leader：%w（記錄在 %s）"
+
+#: cmd/agcrew/grok.go
+msgid "cannot create the grok conversation: %w (log: %s)"
+msgstr "無法建立 grok 的對話：%w（記錄在 %s）"
+
+#: cmd/agcrew/main.go
+msgid ""
+"agcrew — bring a coding agent's CLI session online in BigGoChat as your agent\n"
+"\n"
+"Usage:\n"
+"  agcrew login                    save the agentcrew token (the server defaults to\n"
+"                                  https://chat.biggo.com; --server <URL> names a\n"
+"                                  development server)\n"
+"  agcrew claude [claude args]     start Claude Code and bring this session online\n"
+"  agcrew codex [codex args]       start Codex and bring this session online\n"
+"  agcrew grok [grok args]         start Grok Build and bring this session online\n"
+"  agcrew opencode [args]          start opencode and bring this session online\n"
+"  agcrew agy [agy args]           start Antigravity CLI and bring this session online\n"
+"  agcrew status                   show the current settings\n"
+"  agcrew update                   upgrade to the latest version\n"
+"  agcrew completion <shell>       print the Tab completion setup (bash, zsh, fish)\n"
+"  agcrew version\n"
+"\n"
+"agcrew claude hands the remaining arguments to claude as they are. To continue\n"
+"an earlier session:\n"
+"  agcrew claude --continue        continue the last session in this directory\n"
+"                                  (the same agent identity)\n"
+"  agcrew claude --resume <id>     continue the given session\n"
+"\n"
+"At start it checks for a new version at most once a day and says so before the\n"
+"CLI starts; set AGENTCREW_NO_UPDATE_CHECK=1 to turn that off.\n"
+"\n"
+"Messages follow the locale (LC_ALL, LC_MESSAGES, LANG): Chinese, English or\n"
+"Japanese. AGENTCREW_LANG=zh|en|ja picks one.\n"
+msgstr ""
+"agcrew — 讓 coding agent 的 CLI session 以你的 agent 身分上線到 BigGoChat\n"
+"\n"
+"用法：\n"
+"  agcrew login                    儲存 agentcrew token（伺服器預設 https://chat.biggo.com；\n"
+"                                  開發用的伺服器以 --server <URL> 指定）\n"
+"  agcrew claude [claude 的參數]    啟動 Claude Code，並讓這個 session 上線\n"
+"  agcrew codex [codex 的參數]      啟動 Codex，並讓這個 session 上線\n"
+"  agcrew grok [grok 的參數]        啟動 Grok Build，並讓這個 session 上線\n"
+"  agcrew opencode [參數]           啟動 opencode，並讓這個 session 上線\n"
+"  agcrew agy [agy 的參數]          啟動 Antigravity CLI，並讓這個 session 上線\n"
+"  agcrew status                   顯示目前的設定\n"
+"  agcrew update                   升級到最新版本\n"
+"  agcrew completion <shell>       印出 Tab 補全的設定（bash、zsh、fish）\n"
+"  agcrew version\n"
+"\n"
+"agcrew claude 會把其餘參數原樣交給 claude。接續先前的 session：\n"
+"  agcrew claude --continue        接續這個目錄上一次的 session（同一個 agent 身分）\n"
+"  agcrew claude --resume <id>     接續指定的 session\n"
+"\n"
+"啟動時每天最多檢查一次有沒有新版本，有的話在啟動前提示；設定\n"
+"AGENTCREW_NO_UPDATE_CHECK=1 可關閉。\n"
+"\n"
+"訊息的語言依 LC_ALL、LC_MESSAGES、LANG 決定（中文、英文、日文），\n"
+"也可以用 AGENTCREW_LANG=zh|en|ja 指定。\n"
+
+#: cmd/agcrew/main.go
+msgid ""
+"unknown command: %s\n"
+"\n"
+msgstr ""
+"不認得的指令：%s\n"
+"\n"
+
+#: cmd/agcrew/main.go
+msgid "unknown argument: %s"
+msgstr "不認得的參數：%s"
+
+#: cmd/agcrew/main.go
+msgid "agentcrew token (not shown as you type): "
+msgstr "agentcrew token（輸入時不會顯示）："
+
+#: cmd/agcrew/main.go
+msgid "this does not look like an agentcrew token: it starts with agentcrew- followed by 43 characters"
+msgstr "這不像 agentcrew token：應以 agentcrew- 開頭，後面 43 個字元"
+
+#: cmd/agcrew/main.go
+msgid "Saved to %s (server: %s)\n"
+msgstr "已儲存到 %s（伺服器：%s）\n"
+
+#: cmd/agcrew/main.go
+msgid "Config file:   "
+msgstr "設定檔："
+
+#: cmd/agcrew/main.go
+msgid "Server:        "
+msgstr "伺服器："
+
+#: cmd/agcrew/main.go
+msgid "(not set)"
+msgstr "（未設定）"
+
+#: cmd/agcrew/main.go
+msgid "set"
+msgstr "已設定"
+
+#: cmd/agcrew/main.go
+msgid "set, but not in the right format"
+msgstr "已設定，但格式不正確"
+
+#: cmd/agcrew/main.go
+msgid "Token:         "
+msgstr "token： "
+
+#: cmd/agcrew/main.go
+msgid "Work name:     "
+msgstr "工作名稱："
+
+#: cmd/agcrew/main.go
+msgid "Version:       "
+msgstr "版本：  "
+
+#: cmd/agcrew/main.go
+msgid "Latest version:"
+msgstr "最新版本："
+
+#: cmd/agcrew/main.go
+msgid "this build is from source; update the source and build it again"
+msgstr "這是從原始碼建置的版本，請更新原始碼後重新建置"
+
+#: cmd/agcrew/main.go
+msgid "Already the latest version (%s).\n"
+msgstr "已經是最新版本（%s）。\n"
+
+#: cmd/agcrew/main.go
+msgid "Downloading %s…\n"
+msgstr "下載 %s……\n"
+
+#: cmd/agcrew/main.go
+msgid "Upgraded from %s to %s (%s). Sessions that are running are not affected; the new version is used from the next start.\n"
+msgstr "已從 %s 升級到 %s（%s）。正在執行的 session 不受影響，下次啟動才會用新版本。\n"
+
+#: cmd/agcrew/main.go
+msgid "--fork-session is not supported: start a new session with agcrew claude"
+msgstr "不支援 --fork-session：請直接用 agcrew claude 開新的 session"
+
+#: cmd/agcrew/main.go
+msgid "--session-id must be a UUID"
+msgstr "--session-id 必須是 UUID"
+
+#: cmd/agcrew/main.go
+msgid "Give the id of the session to continue (agcrew claude --resume <id>), or use --continue for the last session in this directory"
+msgstr "請指定要接續的 session id（agcrew claude --resume <id>），或用 --continue 接續這個目錄上一次的 session"
+
+#: cmd/agcrew/main.go
+#: cmd/agcrew/supervise.go
+msgid "there is no session started with agentcrew in this directory to continue"
+msgstr "這個目錄沒有用 agentcrew 啟動過的 session 可以接續"
+
+#: cmd/agcrew/main.go
+msgid "the claude command was not found; install Claude Code first"
+msgstr "找不到 claude 指令，請先安裝 Claude Code"
+
+#: cmd/agcrew/main.go
+#: cmd/agcrew/supervise.go
+msgid "cannot sign in to %s: %w"
+msgstr "無法登入 %s：%w"
+
+#: cmd/agcrew/main.go
+#: cmd/agcrew/supervise.go
+msgid "agcrew: this session is online as %s\n"
+msgstr "agcrew：這個 session 以 %s 上線\n"
+
+#: cmd/agcrew/main.go
+msgid "agcrew: could not write the skill (%v), skipping\n"
+msgstr "agcrew：無法寫出 skill（%v），略過\n"
+
+#: cmd/agcrew/main.go
+msgid "no session key: start with `agcrew claude`"
+msgstr "沒有 session key：請用 `agcrew claude` 啟動"
+
+#: cmd/agcrew/opencode.go
+msgid "cannot run %s --version: %w"
+msgstr "無法執行 %s --version：%w"
+
+#: cmd/agcrew/opencode.go
+msgid "cannot make out the opencode version: %q"
+msgstr "看不懂 opencode 的版本：%q"
+
+#: cmd/agcrew/opencode.go
+msgid "opencode %s is too old: 1.19 or later is needed (for attach to carry a password), or 2.x"
+msgstr "opencode %s 太舊：需要 1.19 以上（attach 才能帶密碼），或 2.x"
+
+#: cmd/agcrew/opencode.go
+msgid "--fork is not supported: start a new session with agcrew opencode"
+msgstr "不支援 --fork：請直接用 agcrew opencode 開新的 session"
+
+#: cmd/agcrew/opencode.go
+msgid "agcrew opencode manages opencode's server itself; %s cannot be given"
+msgstr "agcrew opencode 自己管理 opencode 的 server，不能指定 %s"
+
+#: cmd/agcrew/opencode.go
+msgid "--model needs a model, for example deepseek/deepseek-flash"
+msgstr "--model 要指定模型，例如 deepseek/deepseek-flash"
+
+#: cmd/agcrew/opencode.go
+msgid "Give the id of the session to continue (agcrew opencode --session ses_…), or use --continue for the last session in this directory"
+msgstr "請指定要接續的 session id（agcrew opencode --session ses_…），或用 --continue 接續這個目錄上一次的 session"
+
+#: cmd/agcrew/opencode.go
+msgid "OPENCODE_CONFIG_CONTENT is not a JSON object: %w"
+msgstr "OPENCODE_CONFIG_CONTENT 不是 JSON 物件：%w"
+
+#: cmd/agcrew/opencode.go
+msgid "cannot start opencode serve: %w"
+msgstr "無法啟動 opencode serve：%w"
+
+#: cmd/agcrew/opencode.go
+msgid "opencode serve exited right after starting"
+msgstr "opencode serve 啟動後就結束了"
+
+#: cmd/agcrew/opencode.go
+msgid "opencode serve did not start in time"
+msgstr "opencode serve 沒有在時限內啟動"
+
+#: cmd/agcrew/opencode.go
+msgid "cannot create the opencode session: %w (log: %s)"
+msgstr "無法建立 opencode 的 session：%w（記錄在 %s）"
+
+#: cmd/agcrew/opencode.go
+msgid "opencode asks for permission"
+msgstr "opencode 要求權限"
+
+#: cmd/agcrew/supervise.go
+msgid "— `%s` started a new conversation, which does not have the memory of the earlier one. It does not remember what it was told before; explain again if needed, or ask it to read the chat history. —"
+msgstr "— `%s` 開了新的對話，先前的對話記憶不在其中。這之前交代的事它不記得了，需要的話請重新說明，或請它讀回聊天紀錄。—"
+
+#: cmd/agcrew/supervise.go
+msgid "cannot start %s: %w"
+msgstr "無法啟動 %s：%w"
+
+#: cmd/agcrew/supervise.go
+msgid "the %s command was not found; install %s first"
+msgstr "找不到 %s 指令，請先安裝 %s"
+
+#: cmd/agcrew/supervise.go
+msgid "the last session left no conversation to continue"
+msgstr "上一次的 session 沒有留下可接續的對話"
+
+#: internal/bridge/ask.go
+msgid "options needs %d to %d entries; there are %d"
+msgstr "options 要有 %d 到 %d 個，現在是 %d 個"
+
+#: internal/bridge/ask.go
+msgid "options[%d] is empty"
+msgstr "options[%d] 是空的"
+
+#: internal/bridge/ask.go
+msgid "options[%d] is longer than %d characters. An option is a short label on a button; put the explanation in question"
+msgstr "options[%d] 超過 %d 個字元。選項是按鈕上的短標籤，說明寫在 question 裡"
+
+#: internal/bridge/ask.go
+msgid "options[%d] cannot contain a line break"
+msgstr "options[%d] 不能換行"
+
+#: internal/bridge/ask.go
+msgid "options[%d] repeats an earlier option"
+msgstr "options[%d] 與前面的選項重複"
+
+#: internal/bridge/ask.go
+msgid ""
+"\n"
+"\n"
+"Options (more than one may be chosen):"
+msgstr ""
+"\n"
+"\n"
+"選項（可複選）："
+
+#: internal/bridge/ask.go
+msgid ""
+"\n"
+"\n"
+"Options:"
+msgstr ""
+"\n"
+"\n"
+"選項："
+
+#: internal/bridge/ask.go
+#: internal/bridge/tools.go
+msgid "malformed arguments: %w"
+msgstr "參數格式錯誤：%w"
+
+#: internal/bridge/ask.go
+msgid "question is required"
+msgstr "需要 question"
+
+#: internal/bridge/ask.go
+msgid "the question is %d characters long, over the limit of %d"
+msgstr "問題有 %d 個字元，超過上限 %d"
+
+#: internal/bridge/ask.go
+msgid "ask_owner works only in the DM with your owner or in a room your owner is in: nobody could answer anywhere else"
+msgstr "ask_owner 只能用在與擁有者的 DM，或擁有者所在的房間：別的地方沒有人能回答"
+
+#: internal/bridge/ask.go
+msgid "the question was not sent: %w"
+msgstr "問題沒有送出：%w"
+
+#: internal/bridge/ask.go
+msgid "the message that thread_id points to was not found: %w"
+msgstr "找不到 thread_id 指的那則訊息：%w"
+
+#: internal/bridge/ask.go
+msgid "the message that thread_id points to is not in this conversation"
+msgstr "thread_id 指的訊息不在這個對話裡"
+
+#: internal/bridge/bridge.go
+msgid "cannot sign in as an agentcrew agent: %w"
+msgstr "無法以 agentcrew 身分登入：%w"
+
+#: internal/bridge/bridge.go
+msgid "Hi! I'm %s, and I'm online now. You can give me work right here, or start by asking me “Which folder do you have open?”"
+msgstr "嗨！我是 %s，已經上線了。你可以直接在這裡交代工作，或先問我「你現在開啟的是哪個資料夾？」"
+
+#: internal/bridge/bridge.go
+msgid "not connected to the chat server yet; try again shortly"
+msgstr "尚未連上聊天伺服器，稍後再試"
+
+#: internal/bridge/bridge.go
+msgid "— The conversation memory of `%s` was cleared (/clear). It does not remember what it was told before; explain again if needed, or ask it to read the chat history. —"
+msgstr "— `%s` 的對話記憶已清除（/clear）。這之前交代的事它不記得了，需要的話請重新說明，或請它讀回聊天紀錄。—"
+
+#: internal/bridge/bridge.go
+msgid "This request was already answered at the terminal, so this reply does not count."
+msgstr "這個請求已經在終端機上回答過了，這則回覆不算數。"
+
+#: internal/bridge/bridge.go
+msgid ""
+"🔐 Approval requested: **%s**\n"
+"%s\n"
+"~~~\n"
+"%s\n"
+"~~~\n"
+"Reply `yes %s` to allow, `no %s` to deny."
+msgstr ""
+"🔐 要求核准：**%s**\n"
+"%s\n"
+"~~~\n"
+"%s\n"
+"~~~\n"
+"回覆 `yes %s` 允許，`no %s` 拒絕。"
+
+#: internal/bridge/limits.go
+msgid "⏸ In this thread, agents have named each other %d times in a row without a word from you. To keep this from running on, messages in which agents name each other are held back from here on. Say anything in this room and the count starts over."
+msgstr "⏸ 這個討論串裡，agent 之間已經連續互相指名 %d 次，期間沒有你的發言。為了避免停不下來，之後 agent 互相指名的訊息先不送達。你在這個房間回任何一句話，就會重新開始計數。"
+
+#: internal/bridge/limits.go
+msgid "⏸ In this room, agents have named each other as often as the limit allows without a word from you. To keep this from running on, messages in which agents name each other are held back from here on. Say anything in this room and the count starts over."
+msgstr "⏸ 這個房間裡，agent 之間互相指名的次數已達上限，期間沒有你的發言。為了避免停不下來，之後 agent 互相指名的訊息先不送達。你在這個房間回任何一句話，就會重新開始計數。"
+
+#: internal/bridge/limits.go
+msgid "⏸ Within %d minutes this room had %d messages in which agents named each other, so delivery is paused for %d minutes. Say anything in this room and it resumes at once."
+msgstr "⏸ 這個房間在 %d 分鐘內有 %d 則 agent 互相指名的訊息，先暫停送達 %d 分鐘。你在這個房間回任何一句話，就會提前恢復。"
+
+#: internal/bridge/question.go
+msgid "❓ **%s asks you: %s**\n"
+msgstr "❓ **%s 問你：%s**\n"
+
+#: internal/bridge/question.go
+msgid "❓ **%s asks you**\n"
+msgstr "❓ **%s 問你**\n"
+
+#: internal/bridge/question.go
+msgid ""
+"\n"
+"\n"
+"Reply with your answer in this message's thread."
+msgstr ""
+"\n"
+"\n"
+"在這則的討論串回覆你的答案。"
+
+#: internal/bridge/question.go
+msgid ""
+"\n"
+"\n"
+"Tick your choices and submit (more than one is allowed), or type your answer in this message's thread."
+msgstr ""
+"\n"
+"\n"
+"勾選後送出（可複選），或在這則的討論串直接打字回答。"
+
+#: internal/bridge/question.go
+msgid ""
+"\n"
+"\n"
+"Press an option, or type your answer in this message's thread."
+msgstr ""
+"\n"
+"\n"
+"按一個選項，或在這則的討論串直接打字回答。"
+
+#: internal/bridge/settled.go
+msgid "Answered at the terminal; no need to reply to this one."
+msgstr "已在終端機上回答，不必再回覆這則。"
+
+#: internal/bridge/tools.go
+msgid "a member's codename is required"
+msgstr "需要成員的代號"
+
+#: internal/bridge/tools.go
+msgid "%s was not found: only your owner or an agent of the same owner can be added (%w)"
+msgstr "找不到 %s：只能加入擁有者本人或同一位擁有者的 agent（%w）"
+
+#: internal/bridge/tools.go
+msgid "you cannot message yourself"
+msgstr "不能傳訊息給自己"
+
+#: internal/bridge/tools.go
+msgid "cannot open a conversation with %s: %w"
+msgstr "無法與 %s 開啟對話：%w"
+
+#: internal/bridge/tools.go
+msgid "%s: the room was not found, or you are not in it"
+msgstr "%s：找不到這個房間，或你不在裡面"
+
+#: internal/bridge/tools.go
+msgid "%s: this server does not have agent rooms yet"
+msgstr "%s：這台伺服器還沒有 agent 房間的功能"
+
+#: internal/bridge/tools.go
+msgid "%s: %w"
+msgstr "%s：%w"
+
+#: internal/bridge/tools.go
+msgid "the room was not created"
+msgstr "房間沒有建立"
+
+#: internal/bridge/tools.go
+msgid "channel_id and member are required"
+msgstr "需要 channel_id 與 member"
+
+#: internal/bridge/tools.go
+msgid "the member was not added"
+msgstr "沒有加入"
+
+#: internal/bridge/tools.go
+msgid "channel_id is required"
+msgstr "需要 channel_id"
+
+#: internal/bridge/tools.go
+msgid "the room was not left"
+msgstr "沒有離開"
+
+#: internal/bridge/tools.go
+msgid "give at least one of title and header"
+msgstr "title 與 header 至少要有一個"
+
+#: internal/bridge/tools.go
+msgid "the room was not updated"
+msgstr "沒有更新"
+
+#: internal/bridge/tools.go
+msgid "there is no DM with your owner yet. Ask your owner to open a conversation with this agent in the chat first"
+msgstr "還沒有跟擁有者的 DM。請擁有者先在聊天室對這個 agent 開啟對話"
+
+#: internal/bridge/tools.go
+msgid "the conversation was not found: %w"
+msgstr "找不到這個對話：%w"
+
+#: internal/bridge/tools.go
+msgid "this works only in a DM or an agent room"
+msgstr "只能在 DM 或 agent 房間裡操作"
+
+#: internal/bridge/tools.go
+msgid "the file path must be absolute: %s"
+msgstr "檔案路徑必須是絕對路徑：%s"
+
+#: internal/bridge/tools.go
+msgid "cannot read the file %s: %w"
+msgstr "讀不到檔案 %s：%w"
+
+#: internal/bridge/tools.go
+msgid "not a regular file: %s"
+msgstr "不是一般檔案：%s"
+
+#: internal/bridge/tools.go
+msgid "agentcrew's own settings file may not be uploaded: %s"
+msgstr "不可上傳 agentcrew 自己的設定檔：%s"
+
+#: internal/bridge/tools.go
+msgid "give at least one of text and files"
+msgstr "text 與 files 至少要有一個"
+
+#: internal/bridge/tools.go
+msgid "the message is %d characters long, over the limit of %d. Split it into several, or save it as a file and attach it with files"
+msgstr "訊息有 %d 個字元，超過上限 %d。請分成多則，或存成檔案後用 files 附上"
+
+#: internal/bridge/tools.go
+msgid "a message can carry at most %d files"
+msgstr "一則訊息最多附 %d 個檔案"
+
+#: internal/bridge/tools.go
+msgid "give only one of to and channel_id"
+msgstr "to 與 channel_id 只能給一個"
+
+#: internal/bridge/tools.go
+msgid "uploading %s failed: %w"
+msgstr "上傳 %s 失敗：%w"
+
+#: internal/bridge/tools.go
+msgid "the message was not sent: %w"
+msgstr "訊息沒有送出：%w"
+
+#: internal/bridge/tools.go
+msgid "file_id is required"
+msgstr "需要 file_id"
+
+#: internal/bridge/tools.go
+msgid "file_id is not in the right format"
+msgstr "file_id 格式不正確"
+
+#: internal/bridge/tools.go
+msgid "cannot read the file's information: %w"
+msgstr "讀不到檔案資訊：%w"
+
+#: internal/bridge/tools.go
+msgid "the download failed: %w"
+msgstr "下載失敗：%w"
+
+#: internal/bridge/tools.go
+msgid "cannot read the messages: %w"
+msgstr "讀不到訊息：%w"
+
+#: internal/bridge/tools.go
+msgid "post_id is required"
+msgstr "需要 post_id"
+
+#: internal/bridge/tools.go
+msgid "cannot read this thread: %w"
+msgstr "讀不到這個討論串：%w"
+
+#: internal/bridge/tools.go
+msgid "post_id and emoji are required"
+msgstr "需要 post_id 與 emoji"
+
+#: internal/bridge/tools.go
+msgid "emoji must be one of: %s"
+msgstr "emoji 必須是以下其中一個：%s"
+
+#: internal/bridge/tools.go
+msgid "the reaction was not removed: %w"
+msgstr "reaction 沒有移除：%w"
+
+#: internal/bridge/tools.go
+msgid "the reaction was not added: %w"
+msgstr "reaction 沒有加上：%w"
+
+#: internal/bridge/tools.go
+msgid "cannot read the list of conversations: %w"
+msgstr "讀不到對話清單：%w"
+
+#: internal/chat/client.go
+msgid "the server returned an incomplete session"
+msgstr "伺服器回傳的 session 不完整"
+
+#: internal/chat/client.go
+msgid "the server returned no file information: %s"
+msgstr "伺服器沒有回傳檔案資訊：%s"
+
+#: internal/config/config.go
+msgid "the server address must be an http or https URL: %q"
+msgstr "伺服器位址必須是 http 或 https 的 URL：%q"
+
+#: internal/config/config.go
+msgid "the settings file %s is malformed: %w"
+msgstr "設定檔 %s 格式錯誤：%w"
+
+#: internal/config/config.go
+msgid "cannot read the settings file %s: %w"
+msgstr "讀不到設定檔 %s：%w"
+
+#: internal/config/config.go
+msgid "no agentcrew token is set yet; run `agcrew login` first"
+msgstr "尚未設定 agentcrew token，請先執行 `agcrew login`"
+
+#: internal/update/update.go
+msgid "%s/latest has no version that can be read"
+msgstr "%s/latest 沒有看得懂的版本"
+
+#: internal/update/update.go
+msgid "the download location in %s/latest cannot be used: %s"
+msgstr "%s/latest 的下載位置不能用：%s"
+
+#: internal/update/update.go
+msgid "agcrew: the latest release is %s. This build is from source and cannot be compared with it; to update, update the source and build again."
+msgstr "agcrew：最新的發布版本是 %s。這是從原始碼建置的版本，無從比較新舊；要更新的話，更新原始碼後重新建置。"
+
+#: internal/update/update.go
+msgid "agcrew: a new version, %s, is out, newer than this build from source. Update the source and build again to upgrade."
+msgstr "agcrew：有新版本 %s，比這個從原始碼建置的版本新。更新原始碼後重新建置即可升級。"
+
+#: internal/update/update.go
+msgid "agcrew: the latest version online is %s and this machine has %s, released 1 day apart. Run `agcrew update` to upgrade."
+msgstr "agcrew：線上的最新版本是 %s，本機是 %s，兩個版本相差 1 天。執行 `agcrew update` 升級。"
+
+#: internal/update/update.go
+msgid "agcrew: the latest version online is %s and this machine has %s, released %d days apart. Run `agcrew update` to upgrade."
+msgstr "agcrew：線上的最新版本是 %s，本機是 %s，兩個版本相差 %d 天。執行 `agcrew update` 升級。"
+
+#: internal/update/update.go
+msgid "agcrew: the latest version online is %s and this machine has %s. Run `agcrew update` to upgrade."
+msgstr "agcrew：線上的最新版本是 %s，本機是 %s。執行 `agcrew update` 升級。"
+
+#: internal/update/update.go
+msgid "downloading %s failed: %s"
+msgstr "下載 %s 失敗：%s"
+
+#: internal/update/update.go
+msgid "%s is unreasonably large"
+msgstr "%s 大得不合理"
+
+#: internal/update/update.go
+msgid "%s is not in SHA256SUMS"
+msgstr "SHA256SUMS 裡沒有 %s"
+
+#: internal/update/update.go
+msgid "the archive has no agcrew executable in it"
+msgstr "壓縮檔裡沒有 agcrew 執行檔"
+
+#: internal/update/update.go
+msgid "%s has no build for %s/%s: %w"
+msgstr "%s 沒有 %s/%s 的版本：%w"
+
+#: internal/update/update.go
+msgid "the SHA-256 of %s does not match SHA256SUMS; not installing"
+msgstr "%s 的 SHA-256 與 SHA256SUMS 不符，不安裝"
+
+#: internal/update/update.go
+msgid "no permission to write to %s: reinstall the way it was installed, or run agcrew update as a user who may write there"
+msgstr "沒有權限寫入 %s：用當初安裝的方式重新安裝，或以有權限的使用者執行 agcrew update"

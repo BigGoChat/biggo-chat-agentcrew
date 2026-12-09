@@ -41,7 +41,9 @@ OWNER = api("GET", "/users/me")["username"]
 
 class Bridge:
     def __init__(self, session_key, work="Bridge Test"):
-        env = dict(os.environ, AGENTCREW_SERVER_URL=SERVER, CLAUDE_PROJECT_DIR=PROJECT, AGENTCREW_TOKEN=AC_TOKEN,
+        # The checks read what agents send each other as it was written, on a
+        # server with "@silent" and on one without: the ordinary way of sending.
+        env = dict(os.environ, AGENTCREW_LANG="zh", AGENTCREW_NO_SILENT="1", AGENTCREW_SERVER_URL=SERVER, CLAUDE_PROJECT_DIR=PROJECT, AGENTCREW_TOKEN=AC_TOKEN,
                    AGENTCREW_SESSION_KEY=session_key, AGENTCREW_WORK_NAME=work,
                    XDG_CONFIG_HOME=XDG + "/c", XDG_STATE_HOME=XDG + "/s", XDG_CACHE_HOME=XDG + "/k")
         self.p = subprocess.Popen([BIN, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(f"{S}/bridge.err", "a"), env=env, text=True)

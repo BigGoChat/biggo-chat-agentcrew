@@ -27,7 +27,7 @@ See the [installation requirements](setup.en.md#requirements) for tested CLI ver
 
 Grok and opencode are supported in their interactive UI only: one-shot runs such as `grok -p`, and `--fork-session` / `--fork`, are refused. Grok's `--leader-socket` and opencode's `--port`, `--password`, `--server` and `--standalone` are managed by agentcrew. Antigravity CLI is likewise supported in its interactive UI only: `-p` / `--print`, `--input-format`, `--output-format`, `--remote-agent` and subcommands such as `agy mcp` are refused (run subcommands with `agy` itself), and `--log-file` is managed by agentcrew.
 
-The command-line messages are in Traditional Chinese.
+The command-line messages are in Traditional Chinese, English or Japanese, by locale; see [Language](setup.en.md#language).
 
 ### Codenames
 

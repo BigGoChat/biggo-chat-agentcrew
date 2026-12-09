@@ -19,6 +19,7 @@ import (
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/acp"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/bridge"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 )
 
 // How Grok Build is put online. Grok has no channels either, but its
@@ -45,13 +46,13 @@ import (
 // terminal UI.
 func grokSessionArgs(args []string) (sessionKey, resume string, out []string, err error) {
 	if hasFlag(args, "-p", "--single", "--prompt-file", "--prompt-json") {
-		return "", "", nil, errors.New("agcrew grok 只用於互動式介面，不支援 -p 等單次執行的參數")
+		return "", "", nil, errors.New(i18n.T("agcrew grok is for the interactive interface only; one-shot options such as -p are not supported"))
 	}
 	if hasFlag(args, "--fork-session", "-s", "--session-id") {
-		return "", "", nil, errors.New("不支援 --fork-session、--session-id：請直接用 agcrew grok 開新的 session")
+		return "", "", nil, errors.New(i18n.T("--fork-session and --session-id are not supported: start a new session with agcrew grok"))
 	}
 	if hasFlag(args, "--leader-socket", "--no-leader") {
-		return "", "", nil, errors.New("agcrew grok 自己管理 leader，不能指定 --leader-socket 或 --no-leader")
+		return "", "", nil, errors.New(i18n.T("agcrew grok manages the leader itself; --leader-socket and --no-leader cannot be given"))
 	}
 	if i, _, width := optionValue(args, "--continue", "-c"); width > 0 {
 		key, conversation, err := continueKey()
@@ -63,7 +64,7 @@ func grokSessionArgs(args []string) (sessionKey, resume string, out []string, er
 	}
 	if i, value, width := optionValue(args, "--resume", "-r"); width > 0 {
 		if !uuidPattern.MatchString(value) {
-			return "", "", nil, errors.New("請指定要接續的 session id（agcrew grok --resume <id>），或用 --continue 接續這個目錄上一次的 session")
+			return "", "", nil, errors.New(i18n.T("Give the id of the session to continue (agcrew grok --resume <id>), or use --continue for the last session in this directory"))
 		}
 		id := strings.ToLower(value)
 		return keyForConversation(id), id, slices.Delete(slices.Clone(args), i, i+width), nil
@@ -170,7 +171,7 @@ func (p grokPermission) approval() bridge.Approval {
 	if json.Unmarshal(p.ToolCall.RawInput, &input) == nil && input.Command != "" {
 		text = input.Command
 	}
-	return bridge.Approval{Tool: p.ToolCall.Title, Description: "Grok 要執行的動作（" + p.ToolCall.Kind + "）", Input: text}
+	return bridge.Approval{Tool: p.ToolCall.Title, Description: i18n.Tf("Grok wants to run an action (%s)", p.ToolCall.Kind), Input: text}
 }
 
 // agentcrewApproval reads a session/request_permission and, when the call
@@ -353,7 +354,7 @@ func cmdGrok(args []string) error {
 	defer logFile.Close()
 
 	pusher := newSessionPusher(sessionKey, logf)
-	b := bridge.New(bridge.Options{Config: cfg, WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, InlineSkill: true})
+	b := bridge.New(bridge.Options{Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, InlineSkill: true})
 	pusher.primer = b.Instructions
 
 	session, err := signInFirst(ctx, cfg, name, sessionKey)
@@ -400,7 +401,7 @@ func cmdGrok(args []string) error {
 	startCancel()
 	defer stopLeader(runDir, logf)
 	if err != nil {
-		return fmt.Errorf("無法啟動 grok 的 leader：%w（記錄在 %s）", err, logFile.Name())
+		return i18n.Errorf("cannot start the grok leader: %w (log: %s)", err, logFile.Name())
 	}
 	defer client.Close()
 	client.OnRequest = func(method string, params json.RawMessage) (any, error) {
@@ -470,7 +471,7 @@ func cmdGrok(args []string) error {
 	}
 	setupCancel()
 	if err != nil {
-		return fmt.Errorf("無法建立 grok 的對話：%w（記錄在 %s）", err, logFile.Name())
+		return i18n.Errorf("cannot create the grok conversation: %w (log: %s)", err, logFile.Name())
 	}
 	logf("grok conversation %s", conversation)
 

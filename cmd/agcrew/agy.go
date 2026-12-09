@@ -21,6 +21,7 @@ import (
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/agy"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/bridge"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/plugin"
 )
 
@@ -120,16 +121,16 @@ func agySubcommand(args []string) string {
 // resume ("" for a new one) and the rest of the arguments for agy.
 func agySessionArgs(args []string) (sessionKey, resume string, out []string, err error) {
 	if sub := agySubcommand(args); sub != "" {
-		return "", "", nil, fmt.Errorf("agcrew agy 只啟動互動式介面；子指令請直接執行 agy %s", sub)
+		return "", "", nil, i18n.Errorf("agcrew agy only starts the interactive interface; run subcommands with agy %s directly", sub)
 	}
 	if agyHas(args, "p", "print", "prompt", "input-format", "output-format", "json-schema") {
-		return "", "", nil, errors.New("agcrew agy 只用於互動式介面，不支援 -p 等單次執行的參數")
+		return "", "", nil, errors.New(i18n.T("agcrew agy is for the interactive interface only; one-shot options such as -p are not supported"))
 	}
 	if agyHas(args, "remote-agent") {
-		return "", "", nil, errors.New("不支援 --remote-agent：對話在遠端執行，這台機器上的橋接送不進去")
+		return "", "", nil, errors.New(i18n.T("--remote-agent is not supported: the conversation runs remotely, and the bridge on this machine cannot reach it"))
 	}
 	if agyHas(args, "log-file") {
-		return "", "", nil, errors.New("--log-file 由 agcrew agy 自己管理，不能指定")
+		return "", "", nil, errors.New(i18n.T("--log-file is managed by agcrew agy and cannot be set"))
 	}
 	if i, _, width := agyOption(args, "continue", "c"); width > 0 {
 		key, conversation, err := continueKey()
@@ -142,7 +143,7 @@ func agySessionArgs(args []string) (sessionKey, resume string, out []string, err
 	// --resume and -r are agy's other names for --conversation.
 	if i, value, width := agyOption(args, "conversation", "resume", "r"); width > 0 {
 		if !uuidPattern.MatchString(value) {
-			return "", "", nil, errors.New("請指定要接續的對話 id（agcrew agy --conversation <id>），或用 --continue 接續這個目錄上一次的 session")
+			return "", "", nil, errors.New(i18n.T("Give the id of the conversation to continue (agcrew agy --conversation <id>), or use --continue for the last session in this directory"))
 		}
 		id := strings.ToLower(value)
 		// agy lets a message sent from outside use only the MCP servers
@@ -151,7 +152,7 @@ func agySessionArgs(args []string) (sessionKey, resume string, out []string, err
 		// chat but never answer it.
 		var alias sessionRecord
 		if config.ReadJSON(hashed("aliases", id), &alias) != nil || alias.SessionKey == "" {
-			return "", "", nil, errors.New("這個對話不是用 agcrew agy 啟動的，agy 不會讓它使用 agentcrew 的工具。請用 agcrew agy 開新的 session")
+			return "", "", nil, errors.New(i18n.T("This conversation was not started with agcrew agy, so agy will not let it use the agentcrew tools. Start a new session with agcrew agy"))
 		}
 		return alias.SessionKey, id, slices.Delete(slices.Clone(args), i, i+width), nil
 	}
@@ -177,11 +178,11 @@ func agySettings(given string, saved []byte) (string, error) {
 		if !strings.HasPrefix(text, "{") {
 			var err error
 			if data, err = os.ReadFile(text); err != nil {
-				return "", fmt.Errorf("讀不到 --settings 指定的檔案：%w", err)
+				return "", i18n.Errorf("cannot read the file given with --settings: %w", err)
 			}
 		}
 		if err := json.Unmarshal(data, &settings); err != nil {
-			return "", fmt.Errorf("--settings 不是 JSON 物件：%w", err)
+			return "", i18n.Errorf("--settings is not a JSON object: %w", err)
 		}
 	}
 	permissions, _ := settings["permissions"].(map[string]any)
@@ -272,7 +273,7 @@ func agyWorkspaceDir(sessionKey, project string, places []string) (string, error
 			}
 		}
 	}
-	return "", fmt.Errorf("無法建立 agy 的附加工作區目錄：%w", err)
+	return "", i18n.Errorf("cannot create the additional workspace directory for agy: %w", err)
 }
 
 // emptyOwnDir makes dir an empty directory that only this user can get
@@ -291,7 +292,7 @@ func emptyOwnDir(dir string) error {
 	}
 	stat, ok := info.Sys().(*syscall.Stat_t)
 	if !info.IsDir() || !ok || int(stat.Uid) != os.Getuid() || info.Mode().Perm() != 0o700 {
-		return fmt.Errorf("%s 已存在，而且不是只屬於這個使用者的目錄", dir)
+		return i18n.Errorf("%s already exists and is not a directory that belongs to this user alone", dir)
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -394,7 +395,7 @@ func waitForAgyServer(ctx context.Context, logPath string, limit time.Duration) 
 			}
 		}
 		if time.Now().After(deadline) {
-			return "", errors.New("在時限內連不上 agy")
+			return "", errors.New(i18n.T("could not connect to agy in time"))
 		}
 		select {
 		case <-ctx.Done():
@@ -548,9 +549,9 @@ func agyApproval(p agy.Permission) bridge.Approval {
 	if tool == "" {
 		tool = p.Action
 	}
-	description := "Antigravity CLI 要執行的動作（" + p.Action + "）"
+	description := i18n.Tf("Antigravity CLI wants to run an action (%s)", p.Action)
 	if p.Description != "" {
-		description += "：" + p.Description
+		description += i18n.T(": ") + p.Description
 	}
 	return bridge.Approval{Tool: tool, Description: description, Input: p.Target}
 }
@@ -830,7 +831,7 @@ func cmdAgy(args []string) error {
 		defer sendCancel()
 		return client.SendUserMessage(sendCtx, id, text)
 	}
-	b := bridge.New(bridge.Options{Config: cfg, WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, SkillName: plugin.SkillName})
+	b := bridge.New(bridge.Options{Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, SkillName: plugin.SkillName})
 	instructions := func() string { return b.Instructions() + "\n\n" + agyWorkspaceNote(project, workspace) }
 	pusher.primer = instructions
 
@@ -938,7 +939,7 @@ func cmdAgy(args []string) error {
 				logf("could not connect to agy: %v", err)
 				announceCtx, announceCancel := context.WithTimeout(ctx, 30*time.Second)
 				defer announceCancel()
-				b.Announce(announceCtx, fmt.Sprintf("— `%s` 連不上 agy，聊天訊息送不進這個 session。請重新啟動它。—", session.Member.Codename))
+				b.Announce(announceCtx, i18n.Tf("— `%s` cannot reach agy, so chat messages are not getting into this session. Please restart it. —", session.Member.Codename))
 			}
 			return
 		}

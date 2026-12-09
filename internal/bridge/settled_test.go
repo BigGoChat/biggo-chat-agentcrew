@@ -64,7 +64,7 @@ func TestARequestAnsweredAtTheTerminalComesDown(t *testing.T) {
 	s.mu.Lock()
 	note := s.created[len(s.created)-1]
 	s.mu.Unlock()
-	if note["root_id"] != first || !strings.Contains(note["message"].(string), "終端機") {
+	if note["root_id"] != first || !strings.Contains(note["message"].(string), "at the terminal") {
 		t.Errorf("no note under the request: %v", note)
 	}
 	// A reply that comes now is told so, and approves nothing.

@@ -248,7 +248,7 @@ func TestAskOwnerPostsTheOptionsAsButtons(t *testing.T) {
 		t.Errorf("wrong question: %v", ask)
 	}
 	// A client without buttons shows only the text.
-	for _, want := range []string{"要先做哪一個？", "可複選", "- 登入頁", "- 結帳頁"} {
+	for _, want := range []string{"要先做哪一個？", "more than one may be chosen", "- 登入頁", "- 結帳頁"} {
 		if !strings.Contains(s.created[0]["message"].(string), want) {
 			t.Errorf("the posted question lacks %q: %q", want, s.created[0]["message"])
 		}

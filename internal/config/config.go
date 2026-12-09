@@ -13,6 +13,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 )
 
 // DefaultServerURL is where agentcrew signs in unless told otherwise.
@@ -40,7 +42,7 @@ func Path() string     { return filepath.Join(Dir(), "config.json") }
 func NormalizeServerURL(raw string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return "", fmt.Errorf("伺服器位址必須是 http 或 https 的 URL：%q", raw)
+		return "", i18n.Errorf("the server address must be an http or https URL: %q", raw)
 	}
 	return u.Scheme + "://" + u.Host + strings.TrimRight(u.Path, "/"), nil
 }
@@ -52,10 +54,10 @@ func Load() (Config, error) {
 	data, err := os.ReadFile(Path())
 	if err == nil {
 		if err := json.Unmarshal(data, &c); err != nil {
-			return c, fmt.Errorf("設定檔 %s 格式錯誤：%w", Path(), err)
+			return c, i18n.Errorf("the settings file %s is malformed: %w", Path(), err)
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
-		return c, fmt.Errorf("讀不到設定檔 %s：%w", Path(), err)
+		return c, i18n.Errorf("cannot read the settings file %s: %w", Path(), err)
 	}
 	if v := os.Getenv("AGENTCREW_SERVER_URL"); v != "" {
 		c.ServerURL = v
@@ -78,7 +80,7 @@ func Require() (Config, error) {
 		return c, err
 	}
 	if c.Token == "" {
-		return c, errors.New("尚未設定 agentcrew token，請先執行 `agcrew login`")
+		return c, errors.New(i18n.T("no agentcrew token is set yet; run `agcrew login` first"))
 	}
 	return c, nil
 }

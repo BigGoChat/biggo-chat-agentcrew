@@ -17,6 +17,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 )
 
 type APIError struct {
@@ -116,7 +118,7 @@ func exchange(ctx context.Context, serverURL, token, workName, sessionKey string
 		return nil, err
 	}
 	if session.SessionToken == "" || session.Member.UserID == "" {
-		return nil, errors.New("伺服器回傳的 session 不完整")
+		return nil, errors.New(i18n.T("the server returned an incomplete session"))
 	}
 	return &session, nil
 }
@@ -143,23 +145,31 @@ type FileInfo struct {
 }
 
 type Post struct {
-	ID        string   `json:"id"`
-	CreateAt  int64    `json:"create_at"`
-	EditAt    int64    `json:"edit_at"`
-	DeleteAt  int64    `json:"delete_at"`
-	UserID    string   `json:"user_id"`
-	ChannelID string   `json:"channel_id"`
-	RootID    string   `json:"root_id"`
-	Message   string   `json:"message"`
-	Type      string   `json:"type"`
-	FileIDs   []string `json:"file_ids"`
-	// Props is read for the "agentcrew" key only: a question put to the
-	// owner, or the mark the server leaves on the owner's answer.
-	Props    map[string]any `json:"props"`
-	Metadata struct {
+	ID        string         `json:"id"`
+	CreateAt  int64          `json:"create_at"`
+	UpdateAt  int64          `json:"update_at"`
+	EditAt    int64          `json:"edit_at"`
+	DeleteAt  int64          `json:"delete_at"`
+	UserID    string         `json:"user_id"`
+	ChannelID string         `json:"channel_id"`
+	RootID    string         `json:"root_id"`
+	Message   string         `json:"message"`
+	Type      string         `json:"type"`
+	FileIDs   []string       `json:"file_ids"`
+	Props     map[string]any `json:"props"`
+	Metadata  struct {
 		Files     []FileInfo `json:"files"`
 		Reactions []Reaction `json:"reactions"`
 	} `json:"metadata"`
+}
+
+// VoiceTranscript reads the server-generated transcription without assuming
+// other post props (or values from an older server) have a particular shape.
+func (p *Post) VoiceTranscript() (status, text string) {
+	transcript, _ := p.Props["voice_transcript"].(map[string]any)
+	status, _ = transcript["status"].(string)
+	text, _ = transcript["text"].(string)
+	return
 }
 
 // Reaction is one emoji a user put on a post.
@@ -327,6 +337,19 @@ func (c *Client) CreatePostWithProps(ctx context.Context, channelID, message, ro
 	return &post, c.json(ctx, http.MethodPost, "/posts", in, &post)
 }
 
+// Silent reports whether the server marked the post as sent without a
+// sound, which it does for a message that began with "@silent". A client
+// cannot set the mark itself.
+func (p *Post) Silent() bool {
+	silent, _ := p.Props["silent"].(bool)
+	return silent
+}
+
+// PatchPostMessage replaces the text of a post.
+func (c *Client) PatchPostMessage(ctx context.Context, postID, message string) error {
+	return c.json(ctx, http.MethodPut, "/posts/"+url.PathEscape(postID)+"/patch", map[string]any{"message": message}, nil)
+}
+
 // PatchPostProps replaces the props of a post, all of them: what is not
 // sent back is gone.
 func (c *Client) PatchPostProps(ctx context.Context, postID string, props map[string]any) error {
@@ -403,7 +426,7 @@ func (c *Client) UploadFile(ctx context.Context, channelID, path string) (*FileI
 		return nil, err
 	}
 	if len(out.FileInfos) == 0 {
-		return nil, fmt.Errorf("伺服器沒有回傳檔案資訊：%s", path)
+		return nil, i18n.Errorf("the server returned no file information: %s", path)
 	}
 	return out.FileInfos[0], nil
 }

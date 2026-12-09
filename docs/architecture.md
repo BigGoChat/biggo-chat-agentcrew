@@ -131,6 +131,9 @@ opencode 的 1.x 與 2.x 介面不同，啟動器依 `opencode --version` 的主
 | `internal/plugin` | 隨執行檔帶出的 Claude Code plugin 與 skill（`files/skills/chat/SKILL.md`） |
 | `internal/config` | 設定與狀態檔的位置 |
 | `internal/update`、`internal/version` | 版本、新版本檢查與 `agcrew update` |
+| `internal/i18n` | 把給人看的訊息換成使用者的語言：依語系選語言、讀編好的翻譯（`.mo`） |
+| `po/` | 翻譯：`<語言>.po` 是原始檔，`<語言>.mo` 是編好後編進執行檔的那一份 |
+| `cmd/potool`、`internal/i18n/catalog` | 開發工具：從程式找出訊息、更新 `.po`、編成 `.mo`（`go generate ./po`） |
 | `test/e2e` | 端對端測試（Python，需要 BigGoChat 伺服器） |
 | `scripts/build-release.sh` | 建置發版用的壓縮檔與 `SHA256SUMS` |
 | `scripts/build-site.sh` | 產生 `agentcrew.bgo.one` 的內容：安裝腳本，以及指出最新版本與檔案位置的 `latest` |
