@@ -27,7 +27,7 @@ _agcrew_complete() {
 	local cur=${COMP_WORDS[COMP_CWORD]} extra=
 	COMPREPLY=()
 	if ((COMP_CWORD == 1)); then
-		COMPREPLY=($(compgen -W "login claude codex grok opencode agy status update version completion help" -- "$cur"))
+		COMPREPLY=($(compgen -W "login claude codex grok opencode agy ls list attach start stop rm master status update version completion help" -- "$cur"))
 		return
 	fi
 	case ${COMP_WORDS[1]} in
@@ -38,6 +38,12 @@ _agcrew_complete() {
 	grok) extra="--continue --resume" ;;
 	opencode) extra="--continue --session --model" ;;
 	agy) extra="--continue --conversation --resume" ;;
+	# The sessions that are running, by name; where one that has ended
+	# will do, those too.
+	stop | rm) ((COMP_CWORD == 2)) && extra=$("${COMP_WORDS[0]}" ls -q 2>/dev/null) ;;
+	attach | start) ((COMP_CWORD == 2)) && extra=$("${COMP_WORDS[0]}" ls -a -q 2>/dev/null) ;;
+	ls | list) extra="-a" ;;
+	master) ((COMP_CWORD == 2)) && extra="status enable disable" ;;
 	esac
 	case ${COMP_WORDS[1]} in
 	claude | codex | grok | opencode | agy)
@@ -67,6 +73,13 @@ _agcrew_complete() {
 		'grok:{{say:launch.grok}}'
 		'opencode:{{say:launch.opencode}}'
 		'agy:{{say:launch.agy}}'
+		'ls:{{say:ls}}'
+		'list:{{say:ls}}'
+		'attach:{{say:attach}}'
+		'start:{{say:start}}'
+		'master:{{say:master}}'
+		'stop:{{say:stop}}'
+		'rm:{{say:stop}}'
 		'status:{{say:status}}'
 		'update:{{say:update}}'
 		'version:{{say:version}}'
@@ -83,6 +96,24 @@ _agcrew_complete() {
 		;;
 	completion)
 		((CURRENT == 3)) && compadd bash zsh fish
+		return
+		;;
+	stop | rm)
+		# The sessions that are running, by name.
+		((CURRENT == 3)) && compadd -- ${(f)"$($words[1] ls -q 2>/dev/null)"}
+		return
+		;;
+	attach | start)
+		# Those, and the ones that have ended and can be started.
+		((CURRENT == 3)) && compadd -- ${(f)"$($words[1] ls -a -q 2>/dev/null)"}
+		return
+		;;
+	ls | list)
+		((CURRENT == 3)) && compadd -- -a
+		return
+		;;
+	master)
+		((CURRENT == 3)) && compadd status enable disable
 		return
 		;;
 	claude) extra=(--continue --resume) ;;
@@ -116,6 +147,17 @@ complete -c {{name}} -n __fish_use_subcommand -a codex -d '{{say:launch.codex}}'
 complete -c {{name}} -n __fish_use_subcommand -a grok -d '{{say:launch.grok}}'
 complete -c {{name}} -n __fish_use_subcommand -a opencode -d '{{say:launch.opencode}}'
 complete -c {{name}} -n __fish_use_subcommand -a agy -d '{{say:launch.agy}}'
+complete -c {{name}} -n __fish_use_subcommand -a ls -d '{{say:ls}}'
+complete -c {{name}} -n __fish_use_subcommand -a list -d '{{say:ls}}'
+complete -c {{name}} -n __fish_use_subcommand -a attach -d '{{say:attach}}'
+complete -c {{name}} -n __fish_use_subcommand -a start -d '{{say:start}}'
+complete -c {{name}} -n __fish_use_subcommand -a stop -d '{{say:stop}}'
+complete -c {{name}} -n __fish_use_subcommand -a rm -d '{{say:stop}}'
+complete -c {{name}} -n '__fish_seen_subcommand_from stop rm' -a '({{name}} ls -q 2>/dev/null)'
+complete -c {{name}} -n '__fish_seen_subcommand_from attach start' -a '({{name}} ls -a -q 2>/dev/null)'
+complete -c {{name}} -n '__fish_seen_subcommand_from ls list' -a '-a'
+complete -c {{name}} -n __fish_use_subcommand -a master -d '{{say:master}}'
+complete -c {{name}} -n '__fish_seen_subcommand_from master' -a 'status enable disable'
 complete -c {{name}} -n __fish_use_subcommand -a status -d '{{say:status}}'
 complete -c {{name}} -n __fish_use_subcommand -a update -d '{{say:update}}'
 complete -c {{name}} -n __fish_use_subcommand -a version -d '{{say:version}}'
@@ -149,6 +191,11 @@ func completionWords(shell, name string) map[string]string {
 		"launch.grok":     launch("Grok Build"),
 		"launch.opencode": launch("opencode"),
 		"launch.agy":      launch("Antigravity CLI"),
+		"ls":              i18n.T("List the sessions that are running"),
+		"attach":          i18n.T("Show a session on this terminal"),
+		"start":           i18n.T("Bring a session that has ended back online"),
+		"stop":            i18n.T("End a running session"),
+		"master":          i18n.T("Run the AgentMaster, which brings ended sessions back"),
 		"status":          i18n.T("Show the current settings"),
 		"update":          i18n.T("Upgrade to the latest version"),
 		"version":         i18n.T("Show the version"),

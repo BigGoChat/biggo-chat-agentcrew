@@ -24,6 +24,7 @@ import (
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/opencode"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/plugin"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/report"
 )
 
 // How opencode is put online. opencode's terminal UI is a client of an
@@ -101,7 +102,7 @@ func opencodeSessionArgs(args []string) (sessionKey, resume, model string, out [
 		}
 		return keyForConversation(value), value, model, slices.Delete(out, i, i+width), nil
 	}
-	return newUUID(), "", model, out, nil
+	return newSessionKey(), "", model, out, nil
 }
 
 // opencodeConfig is the configuration the server runs with: whatever the
@@ -295,7 +296,8 @@ func cmdOpencode(args []string) error {
 
 	pusher := newSessionPusher(sessionKey, logf)
 	logf("opencode %s", version)
-	b := bridge.New(bridge.Options{Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, SkillName: plugin.SkillName, ConstitutionGiven: true})
+	status := report.Crew("opencode")
+	b := bridge.New(bridge.Options{Report: status, Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: pusher.push, ConversationReady: pusher.ready, Connection: reportConnection, Master: masterSock(), Log: logf, SkillName: plugin.SkillName, ConstitutionGiven: true})
 	pusher.primer = b.Instructions
 
 	session, err := signInFirst(ctx, cfg, name, sessionKey)
@@ -364,22 +366,31 @@ func cmdOpencode(args []string) error {
 		}
 	}
 	pusher.setConversation(conversation)
+	status.Select(conversation)
 
 	asks := &opencodeAsks{open: map[string]context.CancelFunc{}}
-	busy := make(chan string, 16)
+	turns := make(chan opencodeTurn, 16)
 	go client.Events(ctx, func(ev opencode.Event) {
-		handleOpencodeEvent(ctx, ev, tracker, busy, b, client, asks, logf)
+		handleOpencodeEvent(ctx, ev, tracker, turns, b, client, asks, logf)
+
 	}, logf)
 	go func() {
 		for {
 			select {
 			case <-ctx.Done():
 				return
-			case id := <-busy:
+			case turn := <-turns:
+				id := turn.id
+				if !turn.started {
+					status.Turn(id, false)
+					continue
+				}
 				if id != pusher.conversation() && tracker.isRoot(ctx, id) {
 					logf("opencode session %s (now on screen)", id)
 					pusher.setConversation(id)
+					status.Select(id)
 				}
+				status.Turn(id, true)
 			}
 		}
 	}()
@@ -408,16 +419,21 @@ func writeConstitution(stateDir string) (string, error) {
 	return path, os.WriteFile(path, []byte(constitutionForSession()), 0o600)
 }
 
+type opencodeTurn struct {
+	id      string
+	started bool
+}
+
 // handleOpencodeEvent follows the server's events in either version's
 // vocabulary: which root session started a turn (the one on screen), a
 // failed turn, and the permission requests to relay to the owner.
-func handleOpencodeEvent(ctx context.Context, ev opencode.Event, tracker *opencodeTracker, busy chan<- string, b *bridge.Bridge, client *opencode.Client, asks *opencodeAsks, logf func(string, ...any)) {
-	started := func(id string) {
+func handleOpencodeEvent(ctx context.Context, ev opencode.Event, tracker *opencodeTracker, turns chan<- opencodeTurn, b *bridge.Bridge, client *opencode.Client, asks *opencodeAsks, logf func(string, ...any)) {
+	turn := func(id string, started bool) {
 		if id == "" {
 			return
 		}
 		select {
-		case busy <- id:
+		case turns <- opencodeTurn{id, started}:
 		default:
 		}
 	}
@@ -483,18 +499,19 @@ func handleOpencodeEvent(ctx context.Context, ev opencode.Event, tracker *openco
 				Type string `json:"type"`
 			} `json:"status"`
 		}
-		if json.Unmarshal(ev.Properties, &p) == nil && p.Status.Type == "busy" {
-			started(p.SessionID)
+		if json.Unmarshal(ev.Properties, &p) == nil && (p.Status.Type == "busy" || p.Status.Type == "idle") {
+			turn(p.SessionID, p.Status.Type == "busy")
 		}
-	case "session.execution.started":
+	case "session.execution.started", "session.execution.completed", "session.error", "session.execution.failed":
 		var p struct {
 			SessionID string `json:"sessionID"`
 		}
 		if json.Unmarshal(ev.Properties, &p) == nil {
-			started(p.SessionID)
+			turn(p.SessionID, ev.Type == "session.execution.started")
 		}
-	case "session.error", "session.execution.failed":
-		logf("opencode session error: %s", ev.Properties)
+		if ev.Type == "session.error" || ev.Type == "session.execution.failed" {
+			logf("opencode session error: %s", ev.Properties)
+		}
 	case "permission.asked":
 		var p opencodePermission
 		if json.Unmarshal(ev.Properties, &p) == nil && p.ID != "" {

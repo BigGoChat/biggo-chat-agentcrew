@@ -401,6 +401,40 @@ else:
     check("the owner's pick in a room names the agent that asked and reaches it", n and content(n).endswith(ADDRESSED + f"@{c.name} 維持") and meta(n).get("thread_id") == qid and meta(n).get("sender_role") == "owner", (r, n))
     check("and reaches no other agent", drain(d, 2) == [])
 
+# The request stays in the DM. A room verdict goes only to the named
+# bridge, even if another bridge is waiting under the same code.
+for agent in (c, d):
+    text, err = agent.tool("reply", text="核准測試")
+    dm = api("GET", "/posts/" + re.search(r"post_id=(\w+)", text).group(1))["channel_id"]
+    agent.send({"jsonrpc": "2.0", "method": "notifications/claude/channel/permission_request",
+                "params": {"request_id": "abcde", "tool_name": "Read", "input_preview": "sample"}})
+    for _ in range(50):
+        page = api("GET", f"/channels/{dm}/posts?per_page=1")
+        prompt = page["posts"][page["order"][0]]
+        if "yes abcde" in prompt["message"]:
+            break
+        time.sleep(0.1)
+    check("the CLI approval request stays in the owner's DM", "yes abcde" in prompt["message"])
+
+if kept:
+    text, err = c.tool("ask_owner", channel_id=room, question="繼續測試嗎？", options=["同意", "暫停"])
+    qid = re.search(r"post_id=(\w+)", text).group(1) if not err else ""
+    check("a choice can be offered while a permission is pending", bool(qid), text)
+    if qid:
+        api("POST", f"/agentcrew/posts/{qid}/answer", {"selected": [0]})
+        n = c.note()
+        check("a room choice does not answer a permission prompt", n and n["method"] == "notifications/claude/channel" and content(n).endswith(f"@{c.name} 同意"), n)
+
+post(f"@{c.name} 我授權")
+n = c.note()
+check("a direct owner instruction reaches the agent without deciding a CLI prompt", n and n["method"] == "notifications/claude/channel" and meta(n).get("sender_role") == "owner" and content(n).endswith(f"@{c.name} 我授權"), n)
+post(f"@{c.name} yes abcde")
+n = c.note()
+check("the owner approves by name in the room", n and n["method"] == "notifications/claude/channel/permission" and n["params"] == {"request_id": "abcde", "behavior": "allow"}, n)
+post(f"@{d.name} no abcde")
+n = d.note()
+check("the other request stays open for its own room denial", n and n["method"] == "notifications/claude/channel/permission" and n["params"] == {"request_id": "abcde", "behavior": "deny"}, n)
+
 for x in (a, bb, c, d):
     x.close()
 print("\nfailed:", check.failed)

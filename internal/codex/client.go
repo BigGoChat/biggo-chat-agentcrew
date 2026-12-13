@@ -23,6 +23,7 @@ import (
 )
 
 type Client struct {
+	done    chan struct{}
 	conn    *websocket.Conn
 	writeMu sync.Mutex
 
@@ -47,9 +48,7 @@ type response struct {
 	} `json:"error"`
 }
 
-// Dial connects to the app-server listening on a Unix socket and does the
-// handshake. onRequest may be nil.
-func Dial(ctx context.Context, socket string, onNotification func(string, json.RawMessage), onRequest func(*Client, json.RawMessage, string, json.RawMessage)) (*Client, error) {
+func dialSocket(ctx context.Context, socket string) (*websocket.Conn, error) {
 	// A socket address holds about a hundred bytes, so Codex makes long
 	// paths a link to a short one; connect to where it points.
 	if resolved, err := filepath.EvalSymlinks(socket); err == nil {
@@ -62,10 +61,17 @@ func Dial(ctx context.Context, socket string, onNotification func(string, json.R
 		},
 	}
 	conn, _, err := dialer.DialContext(ctx, "ws://localhost/", nil)
+	return conn, err
+}
+
+// Dial connects to the app-server listening on a Unix socket and does the
+// handshake. onRequest may be nil.
+func Dial(ctx context.Context, socket string, onNotification func(string, json.RawMessage), onRequest func(*Client, json.RawMessage, string, json.RawMessage)) (*Client, error) {
+	conn, err := dialSocket(ctx, socket)
 	if err != nil {
 		return nil, err
 	}
-	c := &Client{conn: conn, waiting: map[int64]chan response{}, OnNotification: onNotification, OnRequest: onRequest}
+	c := &Client{done: make(chan struct{}), conn: conn, waiting: map[int64]chan response{}, OnNotification: onNotification, OnRequest: onRequest}
 	go c.read()
 	if _, err := c.Call(ctx, "initialize", map[string]any{
 		"clientInfo": map[string]string{"name": "agentcrew", "title": "agentcrew", "version": version.String()},
@@ -89,7 +95,10 @@ func (c *Client) send(v any) error {
 	return c.conn.WriteJSON(v)
 }
 
+func (c *Client) Done() <-chan struct{} { return c.done }
+
 func (c *Client) read() {
+	defer close(c.done)
 	for {
 		_, data, err := c.conn.ReadMessage()
 		if err != nil {
@@ -188,9 +197,8 @@ func (c *Client) StartTurn(ctx context.Context, threadID, text string) error {
 // Subscribe makes this client one of a thread's subscribers, which is what
 // the app-server sends a thread's requests (approvals) and events to. It
 // resumes the thread without changing anything about it.
-func (c *Client) Subscribe(ctx context.Context, threadID string) error {
-	_, err := c.Call(ctx, "thread/resume", map[string]any{"threadId": threadID, "excludeTurns": true})
-	return err
+func (c *Client) Subscribe(ctx context.Context, threadID string) (json.RawMessage, error) {
+	return c.Call(ctx, "thread/resume", map[string]any{"threadId": threadID, "excludeTurns": true})
 }
 
 // SetSkillRoots adds directories to look for skills in, for this
@@ -198,18 +206,6 @@ func (c *Client) Subscribe(ctx context.Context, threadID string) error {
 func (c *Client) SetSkillRoots(ctx context.Context, roots []string) error {
 	_, err := c.Call(ctx, "skills/extraRoots/set", map[string]any{"extraRoots": roots})
 	return err
-}
-
-// LoadedThreads lists the threads the server has in memory.
-func (c *Client) LoadedThreads(ctx context.Context) ([]string, error) {
-	raw, err := c.Call(ctx, "thread/loaded/list", map[string]any{})
-	if err != nil {
-		return nil, err
-	}
-	var out struct {
-		Data []string `json:"data"`
-	}
-	return out.Data, json.Unmarshal(raw, &out)
 }
 
 // StartedThread reads a thread/started notification. main is false for

@@ -6,6 +6,69 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: cmd/agcrew/agents.go
+#: internal/chat/client.go
+msgid "the server returned an incomplete session"
+msgstr "サーバーから返された session が不完全です"
+
+#: cmd/agcrew/agents.go
+msgid "name one session; agcrew ls -a lists the ones that can be started"
+msgstr "session を 1 つだけ指定してください。agcrew ls -a で起動できるものを一覧できます"
+
+#: cmd/agcrew/agents.go
+msgid "say which session: agcrew ls -a lists the ones that can be started"
+msgstr "どの session かを指定してください。agcrew ls -a で起動できるものを一覧できます"
+
+#: cmd/agcrew/agents.go
+msgid "more than one session matches %s; agcrew ls -a lists them"
+msgstr "%s に一致する session が複数あります。agcrew ls -a で確認してください"
+
+#: cmd/agcrew/agents.go
+msgid "no session is called %s; agcrew ls -a lists them"
+msgstr "%s という名前の session はありません。agcrew ls -a で確認してください"
+
+#: cmd/agcrew/agents.go
+#: internal/bridge/bridge.go
+msgid "the current login does not match the saved session"
+msgstr "現在のログイン先またはアカウントが保存されたセッションと一致しません"
+
+#: cmd/agcrew/agents.go
+msgid "the directory %s is working in is gone: %s"
+msgstr "%s が作業していたディレクトリがありません：%s"
+
+#: cmd/agcrew/agents.go
+#: cmd/agcrew/held.go
+msgid "the session could not be started: see %s"
+msgstr "session を起動できませんでした。%s を確認してください"
+
+#: cmd/agcrew/agents.go
+msgid "the session ended as soon as it started"
+msgstr "session は起動直後に終了しました"
+
+#: cmd/agcrew/agents.go
+msgid "%[1]s is running already; agcrew attach %[1]s shows it"
+msgstr "%[1]s はすでに実行中です。agcrew attach %[1]s で表示できます"
+
+#: cmd/agcrew/agents.go
+msgid "%s is running already, on the terminal it was started in"
+msgstr "%s はすでに、起動した端末で実行中です"
+
+#: cmd/agcrew/agents.go
+msgid "on this system a session runs on the terminal it is started in; start it there with its launcher and --continue"
+msgstr "このシステムでは session は起動した端末で動きます。端末でランチャーに --continue を付けて起動してください"
+
+#: cmd/agcrew/agents.go
+msgid "agcrew: %[1]s was started but is not online yet. It may be waiting for an answer: agcrew attach %[1]s shows it\n"
+msgstr "agcrew：%[1]s を起動しましたが、まだオンラインになっていません。回答を待っている可能性があります：agcrew attach %[1]s で確認できます\n"
+
+#: cmd/agcrew/agents.go
+msgid "agcrew: %[1]s is online again, in a new conversation: the one it was on could not be opened. To see it: agcrew attach %[1]s\n"
+msgstr "agcrew：%[1]s が再びオンラインになりましたが、新しい会話です：以前の会話を開けませんでした。表示するには：agcrew attach %[1]s\n"
+
+#: cmd/agcrew/agents.go
+msgid "agcrew: %[1]s is online again. To see it: agcrew attach %[1]s\n"
+msgstr "agcrew：%[1]s が再びオンラインになりました。表示するには：agcrew attach %[1]s\n"
+
 #: cmd/agcrew/agy.go
 msgid "agcrew agy only starts the interactive interface; run subcommands with agy %s directly"
 msgstr "agcrew agy は対話型インターフェースだけを起動します。サブコマンドは agy %s を直接実行してください"
@@ -65,6 +128,26 @@ msgid "— `%s` cannot reach agy, so chat messages are not getting into this ses
 msgstr "— `%s` が agy に接続できず、チャットのメッセージがこの session に届きません。再起動してください。—"
 
 #: cmd/agcrew/codex.go
+msgid "Codex chat bridge connected."
+msgstr "Codex はチャットに接続しています。"
+
+#: cmd/agcrew/codex.go
+msgid "Codex chat bridge disconnected. The launcher is running."
+msgstr "Codex のランチャーは実行中ですが、チャットには接続していません。"
+
+#: cmd/agcrew/codex.go
+msgid "Codex launcher running directly. Chat connection status unavailable."
+msgstr "Codex のランチャーが端末で直接実行されているため、チャットの接続状態を確認できません。"
+
+#: cmd/agcrew/codex.go
+msgid "No chat bridge detected. Codex still has this thread open. Close it in all apps, then run agcrew codex resume %s in a terminal. It will wait for the thread to be released."
+msgstr "チャットブリッジが見つかりません。Codex でこの会話が開いています。すべてのアプリでこの会話を閉じ、端末で agcrew codex resume %s を実行してください。会話が解放されるまで待機します。"
+
+#: cmd/agcrew/codex.go
+msgid "No chat bridge detected for this Codex thread. To reconnect, exit Codex and run agcrew codex resume %s"
+msgstr "この Codex の会話に対応するチャットブリッジが見つかりません。再接続するには Codex を終了し、agcrew codex resume %s を実行してください。"
+
+#: cmd/agcrew/codex.go
 msgid "Give the id of the session to continue (agcrew codex resume <id>), or use --continue for the last session in this directory"
 msgstr "再開する session の id を指定するか（agcrew codex resume <id>）、--continue でこのディレクトリの前回の session を再開してください"
 
@@ -75,6 +158,10 @@ msgstr "%s が時間内に起動しませんでした"
 #: cmd/agcrew/codex.go
 msgid "%s exited right after starting"
 msgstr "%s は起動直後に終了しました"
+
+#: cmd/agcrew/codex.go
+msgid "agcrew: using the shared Codex daemon. Only use this mode with trusted local clients."
+msgstr "agcrew: 共有の Codex デーモンを使用しています。他のローカルクライアントを信頼できる場合にのみ使用してください。"
 
 #: cmd/agcrew/codex.go
 msgid "cannot start codex app-server: %w"
@@ -117,6 +204,30 @@ msgstr "Codex がファイルを変更しようとしています"
 msgid "Change files"
 msgstr "ファイルの変更"
 
+#: cmd/agcrew/codex_lock.go
+msgid "Codex still has this conversation open. Close it in other apps and retry after Codex releases it."
+msgstr "Codex がまだこの会話を使用しています。他のアプリでこの会話を閉じ、解放されてからもう一度お試しください。"
+
+#: cmd/agcrew/codex_lock.go
+msgid "agcrew: close this conversation in other windows. It will resume automatically when Codex releases it."
+msgstr "agcrew：他のウィンドウでこの会話を閉じてください。Codex が会話を解放すると自動的に再開します。"
+
+#: cmd/agcrew/codex_lock.go
+msgid "timed out waiting for Codex. Close this conversation everywhere, then retry the same agcrew command."
+msgstr "Codex の待機がタイムアウトしました。すべてのウィンドウでこの会話を閉じ、同じ agcrew コマンドをもう一度実行してください。"
+
+#: cmd/agcrew/codex_lock.go
+msgid "Waiting for Codex (%d s). Ctrl-C cancels."
+msgstr "Codex を待機中（%d 秒経過）。Ctrl-C でキャンセル。"
+
+#: cmd/agcrew/codex_lock.go
+msgid "Waiting for Codex (%d s). Ctrl-\\ waits in the background. Ctrl-C cancels."
+msgstr "Codex を待機中（%d 秒経過）。Ctrl-\\ で裏で待機、Ctrl-C でキャンセル。"
+
+#: cmd/agcrew/codex_lock.go
+msgid "Codex released the conversation. Resuming now."
+msgstr "Codex が会話を解放しました。再開しています。"
+
 #: cmd/agcrew/completion.go
 msgid "Start %s and bring this session online"
 msgstr "%s を起動し、この session をオンラインにする"
@@ -132,6 +243,26 @@ msgstr "コマンド"
 #: cmd/agcrew/completion.go
 msgid "Save the agentcrew token"
 msgstr "agentcrew token を保存する"
+
+#: cmd/agcrew/completion.go
+msgid "List the sessions that are running"
+msgstr "実行中の session を一覧表示する"
+
+#: cmd/agcrew/completion.go
+msgid "Show a session on this terminal"
+msgstr "session をこの端末に表示する"
+
+#: cmd/agcrew/completion.go
+msgid "Bring a session that has ended back online"
+msgstr "終了した session を再びオンラインにする"
+
+#: cmd/agcrew/completion.go
+msgid "End a running session"
+msgstr "実行中の session を終了する"
+
+#: cmd/agcrew/completion.go
+msgid "Run the AgentMaster, which brings ended sessions back"
+msgstr "AgentMaster を実行し、終了した session を呼び戻す"
 
 #: cmd/agcrew/completion.go
 msgid "Show the current settings"
@@ -205,6 +336,104 @@ msgstr "grok の leader を起動できません：%w（ログ：%s）"
 msgid "cannot create the grok conversation: %w (log: %s)"
 msgstr "grok の会話を作成できません：%w（ログ：%s）"
 
+#: cmd/agcrew/held.go
+#: cmd/agcrew/supervise.go
+msgid "this session is already starting or running"
+msgstr "このセッションはすでに起動中または実行中です"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: %s is still running, so it is shown here and not started a second time\n"
+msgstr "agcrew: %s は実行中です。この端末に接続します\n"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: this session keeps running when this terminal is closed. Ctrl-\\ leaves it too; `agcrew attach` brings it back, quitting the CLI ends it.\n"
+msgstr "agcrew：このターミナルを閉じても session は動き続けます。Ctrl-\\ でも終了せずに離れられます。`agcrew attach` で戻り、CLI を終了すると session も終わります。\n"
+
+#: cmd/agcrew/held.go
+msgid "the path of the state directory is too long to put a socket in: %s"
+msgstr "状態ディレクトリのパスが長すぎて、socket を置けません：%s"
+
+#: cmd/agcrew/held.go
+msgid "too many sessions are running under the name %s"
+msgstr "%s という名前で実行中の session が多すぎます"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: %[1]s keeps running. To return, run %[2]s attach %[1]s\n"
+msgstr "agcrew：%[1]s は引き続き実行中です。戻るには %[2]s attach %[1]s を実行してください。\n"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: %s is now shown on another terminal\n"
+msgstr "agcrew：%s は別のターミナルに表示されました\n"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: the connection to %s was lost: %v\n"
+msgstr "agcrew：%s との接続が切れました：%v\n"
+
+#: cmd/agcrew/held.go
+msgid "name one session; agcrew ls lists the ones that are running"
+msgstr "session は 1 つだけ指定してください。実行中のものは agcrew ls で確認できます"
+
+#: cmd/agcrew/held.go
+msgid "no session is running"
+msgstr "実行中の session はありません"
+
+#: cmd/agcrew/held.go
+msgid "more than one running session matches %s; agcrew ls lists them"
+msgstr "%s に一致する実行中の session が複数あります。agcrew ls で確認できます"
+
+#: cmd/agcrew/held.go
+msgid "no running session is called %s; agcrew ls lists them"
+msgstr "%s という実行中の session はありません。agcrew ls で確認できます"
+
+#: cmd/agcrew/held.go
+msgid "say which session: agcrew ls lists the ones that are running"
+msgstr "どの session かを指定してください。実行中のものは agcrew ls で確認できます"
+
+#: cmd/agcrew/held.go
+msgid "on this system a session stays on the terminal it was started in; there is none to attach to"
+msgstr "このシステムでは session は起動したターミナル上で動くため、表示し直せる session はありません"
+
+#: cmd/agcrew/held.go
+msgid "agcrew attach shows a session on a terminal, and this is not one"
+msgstr "agcrew attach は session をターミナルに表示します。ここはターミナルではありません"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: %s was not running; starting it again\n"
+msgstr "agcrew：%s は実行されていなかったので、もう一度起動します\n"
+
+#: cmd/agcrew/held.go
+#: cmd/agcrew/main.go
+msgid "unknown argument: %s"
+msgstr "不明な引数：%s"
+
+#: cmd/agcrew/held.go
+msgid "No session is running, and none is known that could be started.\n"
+msgstr "実行中の session はなく、起動できる記録もありません。\n"
+
+#: cmd/agcrew/held.go
+msgid "No session is running.\n"
+msgstr "実行中の session はありません。\n"
+
+#: cmd/agcrew/held.go
+msgid "(not online)"
+msgstr "（まだオンラインではありません）"
+
+#: cmd/agcrew/held.go
+msgid "(on a terminal)"
+msgstr "（ターミナルに表示中）"
+
+#: cmd/agcrew/held.go
+msgid "(on the terminal it was started in)"
+msgstr "（起動した端末で実行中）"
+
+#: cmd/agcrew/held.go
+msgid "(ended; agcrew start brings it back)"
+msgstr "（終了済み。agcrew start で呼び戻せます）"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: %s was stopped\n"
+msgstr "agcrew：%s を停止しました\n"
+
 #: cmd/agcrew/main.go
 msgid ""
 "agcrew — bring a coding agent's CLI session online in BigGoChat as your agent\n"
@@ -218,6 +447,17 @@ msgid ""
 "  agcrew grok [grok args]         start Grok Build and bring this session online\n"
 "  agcrew opencode [args]          start opencode and bring this session online\n"
 "  agcrew agy [agy args]           start Antigravity CLI and bring this session online\n"
+"  agcrew ls                       list the sessions that are running (or: list);\n"
+"                                  -a adds the ones that ended and can be started\n"
+"  agcrew attach [name]            show a session on this terminal, starting it\n"
+"                                  again if it has ended\n"
+"  agcrew start [name]             bring a session that has ended back online,\n"
+"                                  without a terminal\n"
+"  agcrew stop [name]              end a running session (or: rm)\n"
+"  agcrew master                   run this account's AgentMaster, which brings\n"
+"                                  ended sessions back when an agent asks;\n"
+"                                  enable has the system start it, disable\n"
+"                                  stops that, status says whether one runs\n"
 "  agcrew status                   show the current settings\n"
 "  agcrew update                   upgrade to the latest version\n"
 "  agcrew completion <shell>       print the Tab completion setup (bash, zsh, fish)\n"
@@ -228,6 +468,12 @@ msgid ""
 "  agcrew claude --continue        continue the last session in this directory\n"
 "                                  (the same agent identity)\n"
 "  agcrew claude --resume <id>     continue the given session\n"
+"\n"
+"A session keeps running when its terminal is closed, and when you leave it with\n"
+"Ctrl-\\: the agent stays online, and agcrew attach shows it again. Quitting the\n"
+"CLI ends it, as does agcrew stop. A session that has ended comes back under the\n"
+"same name, on the conversation it was on, with agcrew start <name>. Set\n"
+"AGENTCREW_NO_DETACH=1 to tie a session to the terminal it was started in.\n"
 "\n"
 "At start it checks for a new version at most once a day and says so before the\n"
 "CLI starts; set AGENTCREW_NO_UPDATE_CHECK=1 to turn that off.\n"
@@ -246,6 +492,15 @@ msgstr ""
 "  agcrew grok [grok の引数]       Grok Build を起動し、この session をオンラインにする\n"
 "  agcrew opencode [引数]          opencode を起動し、この session をオンラインにする\n"
 "  agcrew agy [agy の引数]         Antigravity CLI を起動し、この session をオンラインにする\n"
+"  agcrew ls                       実行中の session を一覧する（list でも可）。\n"
+"                                  -a で、終了していて起動できるものも表示する\n"
+"  agcrew attach [名前]            session をこの端末に表示する。終了していれば\n"
+"                                  先に起動し直す\n"
+"  agcrew start [名前]             終了した session を端末なしで再びオンラインにする\n"
+"  agcrew stop [名前]              実行中の session を終了する（rm でも可）\n"
+"  agcrew master                   このアカウントの AgentMaster を実行する：エージェントに\n"
+"                                  求められると終了した session を呼び戻す。enable で自動\n"
+"                                  起動、disable で解除、status で実行中か確認する\n"
 "  agcrew status                   現在の設定を表示する\n"
 "  agcrew update                   最新バージョンに更新する\n"
 "  agcrew completion <shell>       Tab 補完の設定を出力する（bash、zsh、fish）\n"
@@ -255,6 +510,11 @@ msgstr ""
 "  agcrew claude --continue        このディレクトリの前回の session を再開する\n"
 "                                  （同じ agent として）\n"
 "  agcrew claude --resume <id>     指定した session を再開する\n"
+"\n"
+"端末を閉じても、Ctrl-\\ で離れても、session は動き続けます：agent はオンラインのままで、\n"
+"agcrew attach でまた表示できます。CLI を終了するか agcrew stop を実行すると終わります。\n"
+"終了した session は agcrew start <名前> で呼び戻せます：同じ名前で、元の会話の続きです。\n"
+"AGENTCREW_NO_DETACH=1 を設定すると、session は起動した端末と一緒に終わります。\n"
 "\n"
 "起動時に、新しいバージョンがあるかを 1 日 1 回まで確認し、あれば起動前に知らせます。\n"
 "AGENTCREW_NO_UPDATE_CHECK=1 を設定すると確認しません。\n"
@@ -269,10 +529,6 @@ msgid ""
 msgstr ""
 "不明なコマンド：%s\n"
 "\n"
-
-#: cmd/agcrew/main.go
-msgid "unknown argument: %s"
-msgstr "不明な引数：%s"
 
 #: cmd/agcrew/main.go
 msgid "agentcrew token (not shown as you type): "
@@ -339,6 +595,10 @@ msgid "Upgraded from %s to %s (%s). Sessions that are running are not affected; 
 msgstr "%s から %s に更新しました（%s）。実行中の session には影響せず、次回の起動から新しいバージョンが使われます。\n"
 
 #: cmd/agcrew/main.go
+msgid "The AgentMaster was restarted on the new version; the sessions it started keep running.\n"
+msgstr "AgentMaster を新しいバージョンで再起動しました。起動した session はそのまま動き続けます。\n"
+
+#: cmd/agcrew/main.go
 msgid "--fork-session is not supported: start a new session with agcrew claude"
 msgstr "--fork-session には対応していません。agcrew claude で新しい session を開始してください"
 
@@ -360,22 +620,81 @@ msgid "the claude command was not found; install Claude Code first"
 msgstr "claude コマンドが見つかりません。先に Claude Code をインストールしてください"
 
 #: cmd/agcrew/main.go
-#: cmd/agcrew/supervise.go
-msgid "cannot sign in to %s: %w"
-msgstr "%s にログインできません：%w"
-
-#: cmd/agcrew/main.go
-#: cmd/agcrew/supervise.go
-msgid "agcrew: this session is online as %s\n"
-msgstr "agcrew：この session は %s としてオンラインになりました\n"
-
-#: cmd/agcrew/main.go
 msgid "agcrew: could not write the skill (%v), skipping\n"
 msgstr "agcrew：skill を書き出せませんでした（%v）。スキップします\n"
 
 #: cmd/agcrew/main.go
 msgid "no session key: start with `agcrew claude`"
 msgstr "session key がありません。`agcrew claude` で起動してください"
+
+#: cmd/agcrew/master.go
+msgid "the owner (AgentMaster room)"
+msgstr "オーナー（AgentMaster ルーム）"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s and was refused: %[3]d sessions are running, the most this AgentMaster starts\n"
+msgstr "agcrew：%[1]s が %[2]s の起動を求めましたが、拒否しました：実行中の session は %[3]d 個で、この AgentMaster の上限です\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s and was refused: it has asked too often\n"
+msgstr "agcrew：%[1]s が %[2]s の起動を求めましたが、拒否しました：要求の回数が多すぎます\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s, which could not be started: %[3]v\n"
+msgstr "agcrew：%[1]s が %[2]s の起動を求めましたが、起動できませんでした：%[3]v\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s, which was started but is not online yet. It may be waiting for an answer: agcrew attach %[2]s shows it\n"
+msgstr "agcrew：%[1]s が %[2]s の起動を求めました。起動しましたが、まだオンラインになっていません。回答を待っている可能性があります：agcrew attach %[2]s で確認できます\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s, which is online again, in a new conversation\n"
+msgstr "agcrew：%[1]s が %[2]s の起動を求め、新しい会話で再びオンラインになりました\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s, which is online again\n"
+msgstr "agcrew：%[1]s が %[2]s の起動を求め、再びオンラインになりました\n"
+
+#: cmd/agcrew/master.go
+msgid "usage: agcrew master [status|enable|disable]"
+msgstr "使い方：agcrew master [status|enable|disable]"
+
+#: cmd/agcrew/master.go
+#: cmd/agcrew/service.go
+msgid "on this system a session runs on the terminal it is started in, so there is nothing an AgentMaster could start"
+msgstr "このシステムでは session は起動した端末上で動くため、AgentMaster が起動できるものはありません"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: the AgentMaster of this account is running. It brings a session that has ended back online when an agent asks for it, or when you press a button in the AgentMaster room of the chat. Ctrl-C ends it; the sessions it started keep running\n"
+msgstr "agcrew：このアカウントの AgentMaster が実行中です。agent から求められたとき、またはチャットの AgentMaster ルームでボタンを押したときに、終了した session をオンラインに戻します。Ctrl-C で終了します。起動した session は実行を続けます\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: an AgentMaster is running for this account already, so this one ends\n"
+msgstr "agcrew：このアカウントの AgentMaster はすでに実行中のため、こちらは終了します\n"
+
+#: cmd/agcrew/master.go
+msgid "an AgentMaster is running for this account already; agcrew master status shows it"
+msgstr "このアカウントの AgentMaster はすでに実行中です。agcrew master status で確認できます"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: the AgentMaster of this account is running (process %[1]d, since %[2]s) and starts by itself\n"
+msgstr "agcrew：このアカウントの AgentMaster は実行中です（プロセス %[1]d、%[2]s から）。自動で起動するよう設定されています\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: the AgentMaster of this account is running in a terminal (process %[1]d, since %[2]s)\n"
+msgstr "agcrew：このアカウントの AgentMaster は端末で実行中です（プロセス %[1]d、%[2]s から）\n"
+
+#: cmd/agcrew/master.go
+msgid "the AgentMaster is set up to start by itself but is not running; %s says why"
+msgstr "AgentMaster は自動で起動するよう設定されていますが、実行されていません。理由は %s で確認できます"
+
+#: cmd/agcrew/master.go
+msgid "no AgentMaster is running for this account. agcrew master starts it here; agcrew master enable has it start by itself"
+msgstr "このアカウントで実行中の AgentMaster はありません。agcrew master でここで起動し、agcrew master enable で自動起動にできます"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: it is in the AgentMaster room as %s\n"
+msgstr "agcrew：AgentMaster ルームでのコードネームは %s です\n"
 
 #: cmd/agcrew/opencode.go
 msgid "cannot run %s --version: %w"
@@ -428,6 +747,54 @@ msgstr "opencode の session を作成できません：%w（ログ：%s）"
 #: cmd/agcrew/opencode.go
 msgid "opencode asks for permission"
 msgstr "opencode が権限を求めています"
+
+#: cmd/agcrew/service.go
+msgid "starting the AgentMaster by itself is supported on Linux (systemd) and macOS"
+msgstr "AgentMaster の自動起動に対応しているのは Linux（systemd）と macOS です"
+
+#: cmd/agcrew/service.go
+msgid "an AgentMaster is running in a terminal (process %d); end it with Ctrl-C first, then run this again"
+msgstr "AgentMaster が端末で実行中です（プロセス %d）。先に Ctrl-C で終了してから、もう一度実行してください"
+
+#: cmd/agcrew/service.go
+msgid "the AgentMaster was set up to start by itself but is not answering; %s says why"
+msgstr "AgentMaster を自動起動に設定しましたが、応答がありません。理由は %s で確認できます"
+
+#: cmd/agcrew/service.go
+msgid "agcrew: the AgentMaster is running (process %d) and starts by itself when you log in; it ends when you log out. For it to start with the computer instead, run: loginctl enable-linger\n"
+msgstr "agcrew：AgentMaster は実行中です（プロセス %d）。ログイン時に自動で起動し、ログアウトすると終了します。コンピューターの起動時に起動させるには、次を実行してください：loginctl enable-linger\n"
+
+#: cmd/agcrew/service.go
+msgid "agcrew: the AgentMaster is running (process %d) and starts by itself when the computer starts\n"
+msgstr "agcrew：AgentMaster は実行中です（プロセス %d）。コンピューターの起動時に自動で起動します\n"
+
+#: cmd/agcrew/service.go
+msgid "agcrew: the AgentMaster is running (process %d) and starts by itself when you log in\n"
+msgstr "agcrew：AgentMaster は実行中です（プロセス %d）。ログイン時に自動で起動します\n"
+
+#: cmd/agcrew/service.go
+msgid "agcrew: it finds the CLIs on the PATH this was run with; after installing a CLI elsewhere, run agcrew master enable again. Its log: %s\n"
+msgstr "agcrew：各 CLI はこのコマンドを実行したときの PATH から探します。CLI を別の場所にインストールしたら、agcrew master enable をもう一度実行してください。ログ：%s\n"
+
+#: cmd/agcrew/service.go
+msgid "the AgentMaster is not set up to start by itself"
+msgstr "AgentMaster は自動起動に設定されていません"
+
+#: cmd/agcrew/service.go
+msgid "could not confirm that AgentMaster stopped; the service file was kept"
+msgstr "AgentMaster の停止を確認できないため、サービス設定ファイルを残しました"
+
+#: cmd/agcrew/service.go
+msgid "agcrew: the AgentMaster has ended and no longer starts by itself. The sessions it started keep running\n"
+msgstr "agcrew：AgentMaster を終了しました。今後は自動で起動しません。起動した session はそのまま動き続けます\n"
+
+#: cmd/agcrew/supervise.go
+msgid "cannot sign in to %s: %w"
+msgstr "%s にログインできません：%w"
+
+#: cmd/agcrew/supervise.go
+msgid "agcrew: signed in as %s, waiting for the chat connection\n"
+msgstr "agcrew：%s としてログインしました。チャットへの接続を待っています\n"
 
 #: cmd/agcrew/supervise.go
 msgid "— `%s` started a new conversation, which does not have the memory of the earlier one. It does not remember what it was told before; explain again if needed, or ask it to read the chat history. —"
@@ -562,6 +929,28 @@ msgstr "⏸ このルームでは、あなたの発言がないまま、エー�
 msgid "⏸ Within %d minutes this room had %d messages in which agents named each other, so delivery is paused for %d minutes. Say anything in this room and it resumes at once."
 msgstr "⏸ このルームでは %d 分間にエージェント同士が指名し合うメッセージが %d 件あったため、配信を %d 分間停止します。このルームで何か一言発言すると、すぐに再開します。"
 
+#: internal/bridge/mastertools.go
+msgid "no AgentMaster is running on this computer, so sessions cannot be brought back from here. Your owner starts it with: agcrew master"
+msgstr "このコンピューターで実行中の AgentMaster がないため、ここから session を呼び戻せません。オーナーは次のコマンドで起動できます：agcrew master"
+
+#: internal/bridge/mastertools.go
+#: internal/bridge/tools.go
+msgid "a member's codename is required"
+msgstr "メンバーのコードネームが必要です"
+
+#: internal/bridge/mastertools.go
+msgid "that is this session, and it is running"
+msgstr "それはこの session で、実行中です"
+
+#: internal/bridge/mastertools.go
+msgid "%s has no session on this computer that could be brought back; agent_status lists the ones there are"
+msgstr "%s には、このコンピューターで呼び戻せる session がありません。agent_status で一覧を確認できます"
+
+#: internal/bridge/mastertools.go
+#: internal/masterroom/room.go
+msgid "%s could not be started. Check the AgentMaster log on this computer."
+msgstr "%s を起動できませんでした。このコンピューターの AgentMaster のログを確認してください。"
+
 #: internal/bridge/question.go
 msgid "❓ **%s asks you: %s**\n"
 msgstr "❓ **%s からの質問：%s**\n"
@@ -603,10 +992,6 @@ msgstr ""
 #: internal/bridge/settled.go
 msgid "Answered at the terminal; no need to reply to this one."
 msgstr "ターミナルで回答済みです。このメッセージへの返信は不要です。"
-
-#: internal/bridge/tools.go
-msgid "a member's codename is required"
-msgstr "メンバーのコードネームが必要です"
 
 #: internal/bridge/tools.go
 msgid "%s was not found: only your owner or an agent of the same owner can be added (%w)"
@@ -761,12 +1146,16 @@ msgid "cannot read the list of conversations: %w"
 msgstr "会話の一覧を読めません：%w"
 
 #: internal/chat/client.go
-msgid "the server returned an incomplete session"
-msgstr "サーバーから返された session が不完全です"
-
-#: internal/chat/client.go
 msgid "the server returned no file information: %s"
 msgstr "サーバーからファイル情報が返されませんでした：%s"
+
+#: internal/chat/client.go
+msgid "the server returned no AgentMaster room"
+msgstr "サーバーが AgentMaster ルームを返しませんでした"
+
+#: internal/codex/ui.go
+msgid "Cannot verify this conversation's agentcrew connection. Close other Codex windows and retry."
+msgstr "この会話の agentcrew 接続を確認できません。他の Codex ウィンドウでこの会話を閉じてから再試行してください。"
 
 #: internal/config/config.go
 msgid "the server address must be an http or https URL: %q"
@@ -783,6 +1172,166 @@ msgstr "設定ファイル %s を読めません：%w"
 #: internal/config/config.go
 msgid "no agentcrew token is set yet; run `agcrew login` first"
 msgstr "agentcrew token がまだ設定されていません。先に `agcrew login` を実行してください"
+
+#: internal/masterroom/room.go
+msgid "agcrew: cannot save %[1]s: %[2]v\n"
+msgstr "agcrew：%[1]s を保存できません：%[2]v\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: not in the AgentMaster room: this computer is not signed in to the chat (agcrew login)\n"
+msgstr "agcrew：AgentMaster ルームに入っていません：このコンピューターはチャットにログインしていません（agcrew login）\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: in the AgentMaster room as %s\n"
+msgstr "agcrew：AgentMaster ルームに入りました。コードネームは %s です\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: the connection to the AgentMaster room broke: %v\n"
+msgstr "agcrew：AgentMaster ルームとの接続が切れました：%v\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: cannot reach the chat for the AgentMaster room: %v\n"
+msgstr "agcrew：チャットに接続できず、AgentMaster ルームに入れません：%v\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: not in the AgentMaster room: this chat server has none\n"
+msgstr "agcrew：AgentMaster ルームに入っていません：このチャットサーバーにはこの機能がありません\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: not in the AgentMaster room: %v\n"
+msgstr "agcrew：AgentMaster ルームに入っていません：%v\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: cannot read the AgentMaster room: %v\n"
+msgstr "agcrew：AgentMaster ルームを読み取れません：%v\n"
+
+#: internal/masterroom/room.go
+msgid "%s is back online, on the conversation it was on."
+msgstr "%s がオンラインに戻り、元の会話を続けています。"
+
+#: internal/masterroom/room.go
+msgid "%s is back online, in a new conversation: the one it was on could not be continued."
+msgstr "%s がオンラインに戻りましたが、元の会話を続けられなかったため新しい会話になりました。"
+
+#: internal/masterroom/room.go
+msgid "%[1]s was started but is not online yet. It may be waiting for an answer: agcrew attach %[2]s on %[3]s shows it."
+msgstr "%[1]s を起動しましたが、まだオンラインになっていません。回答を待っている可能性があります：%[3]s で agcrew attach %[2]s を実行すると確認できます。"
+
+#: internal/masterroom/room.go
+msgid "%s is running already."
+msgstr "%s はすでに実行中です。"
+
+#: internal/masterroom/room.go
+msgid "No session called %[1]s was started on %[2]s."
+msgstr "%[2]s で %[1]s という session は起動されていません。"
+
+#: internal/masterroom/room.go
+msgid "%[1]s was not started: %[2]s sessions run on %[3]s, the most this AgentMaster starts."
+msgstr "%[1]s は起動しませんでした：%[3]s では %[2]s 個の session が実行中で、この AgentMaster の上限です。"
+
+#: internal/masterroom/room.go
+msgid "This was asked while the AgentMaster on %s was not connected, more than ten minutes ago, so nothing was done. Ask again if it is still wanted."
+msgstr "この要求は %s の AgentMaster が接続していない間、10 分以上前に送られたため、実行していません。まだ必要ならもう一度お願いします。"
+
+#: internal/masterroom/room.go
+msgid "The AgentMaster of %s is here. Write to it here to see this list again."
+msgstr "%s の AgentMaster が参加しました。ここで話しかけると、もう一度一覧を表示します。"
+
+#: internal/masterroom/room.go
+msgid "agcrew: cannot post in the AgentMaster room: %v\n"
+msgstr "agcrew：AgentMaster ルームに投稿できません：%v\n"
+
+#: internal/masterroom/room.go
+msgid "Show the list again"
+msgstr "もう一度表示"
+
+#: internal/masterroom/room.go
+msgid "Bring back %s"
+msgstr "%s を呼び戻す"
+
+#: internal/masterroom/room.go
+msgid "No session has been started on %s yet."
+msgstr "%s ではまだ session が起動されていません。"
+
+#: internal/masterroom/room.go
+msgid "Sessions on %s:"
+msgstr "%s の session："
+
+#: internal/masterroom/room.go
+msgid "and %d more"
+msgstr "ほか %d 個"
+
+#: internal/masterroom/room.go
+msgid "None of them has ended."
+msgstr "終了したものはありません。"
+
+#: internal/masterroom/room.go
+msgid "Press a button to bring an ended session back, or write its codename here."
+msgstr "ボタンを押すと終了した session を呼び戻します。ここにコードネームを書いても構いません。"
+
+#: internal/masterroom/room.go
+msgid "online"
+msgstr "オンライン"
+
+#: internal/masterroom/room.go
+msgid "not online"
+msgstr "未接続"
+
+#: internal/masterroom/room.go
+msgid "running in a terminal"
+msgstr "ターミナルで実行中"
+
+#: internal/masterroom/room.go
+msgid "ended"
+msgstr "終了"
+
+#: internal/report/activity.go
+msgid "Processing the current request"
+msgstr "リクエストを処理中"
+
+#: internal/report/activity.go
+msgid "Last turn ended"
+msgstr "前のターンが終了しました"
+
+#: internal/report/activity.go
+msgid "Primary quota used: %d%%"
+msgstr "主な利用枠の %d%% を使用"
+
+#: internal/report/activity.go
+msgid "Last turn failed"
+msgstr "前のターンに失敗しました"
+
+#: internal/report/activity.go
+msgid "Last turn interrupted"
+msgstr "前のターンが中断されました"
+
+#: internal/report/activity.go
+msgid "Running a command"
+msgstr "コマンドを実行中"
+
+#: internal/report/activity.go
+msgid "Ran a command"
+msgstr "コマンドを実行しました"
+
+#: internal/report/activity.go
+msgid "Editing files"
+msgstr "ファイルを編集中"
+
+#: internal/report/activity.go
+msgid "Processed file changes"
+msgstr "ファイルの変更を処理しました"
+
+#: internal/report/activity.go
+msgid "Using a tool"
+msgstr "ツールを使用中"
+
+#: internal/report/activity.go
+msgid "Called a tool"
+msgstr "ツールを呼び出しました"
+
+#: internal/report/report.go
+msgid "Waiting for tool approval"
+msgstr "ツールの承認待ち"
 
 #: internal/update/update.go
 msgid "%s/latest has no version that can be read"

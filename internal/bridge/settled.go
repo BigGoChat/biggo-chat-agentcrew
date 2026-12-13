@@ -28,7 +28,8 @@ import (
 type Settled struct {
 	// At is when the hook ran, in Unix milliseconds. Only requests relayed
 	// before it are meant.
-	At int64 `json:"at"`
+	At   int64  `json:"at"`
+	Turn string `json:"turn,omitempty"`
 	// Tool and Input are the tool call that ran. Without them the terminal
 	// is past everything it asked before At.
 	Tool  string `json:"tool,omitempty"`
@@ -59,10 +60,6 @@ const settledSpool = 1 << 20
 // standard input and passes on what matters. It prints nothing, since what
 // some of these hooks print is added to the conversation.
 func HookSettled(serverURL, sessionKey string, stdin io.Reader, now time.Time) {
-	// It runs after every tool call, and almost always has nothing to say.
-	if !asking(serverURL, sessionKey) {
-		return
-	}
 	var input struct {
 		Event           string          `json:"hook_event_name"`
 		Tool            string          `json:"tool_name"`
@@ -75,7 +72,7 @@ func HookSettled(serverURL, sessionKey string, stdin io.Reader, now time.Time) {
 	settled := Settled{At: now.UnixMilli()}
 	switch input.Event {
 	case "PostToolUse", "PostToolUseFailure":
-		if input.Tool == "" {
+		if input.Tool == "" || !asking(serverURL, sessionKey) {
 			return
 		}
 		settled.Tool, settled.Input = input.Tool, squashInput(string(input.ToolInput))
@@ -84,7 +81,9 @@ func HookSettled(serverURL, sessionKey string, stdin io.Reader, now time.Time) {
 		if len(input.BackgroundTasks) > 0 {
 			return
 		}
+		settled.Turn = "idle"
 	case "UserPromptSubmit":
+		settled.Turn = "working"
 	default:
 		return
 	}
@@ -171,6 +170,13 @@ func (b *Bridge) settle(events []Settled) {
 	if len(events) == 0 {
 		return
 	}
+	if b.opt.Report != nil {
+		for _, e := range events {
+			if e.Turn != "" {
+				b.opt.Report.Turn("", e.Turn == "working")
+			}
+		}
+	}
 	var posts []string
 	b.mu.Lock()
 	for _, pending := range b.permissions {
@@ -220,6 +226,9 @@ func (b *Bridge) syncAsking() {
 			open = true
 			break
 		}
+	}
+	if b.opt.Report != nil {
+		b.opt.Report.Waiting(open)
 	}
 	b.mu.Unlock()
 	path := askingPath(b.opt.Config.ServerURL, b.opt.SessionKey)

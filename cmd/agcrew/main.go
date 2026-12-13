@@ -7,9 +7,13 @@
 //	agcrew grok [args]      start Grok Build with this session online
 //	agcrew opencode [args]  start opencode with this session online
 //	agcrew agy [args]       start the Antigravity CLI with this session online
+//	agcrew ls               list the sessions that are running (or: list)
+//	agcrew attach [name]    show a running session on this terminal
+//	agcrew stop [name]      end a running session (or: rm)
 //	agcrew status           show what is configured
 //	agcrew update           install the latest release over this executable
 //	agcrew mcp              the channel server Claude Code runs (not for hand use)
+//	agcrew hold             the process that holds a session's terminal (not for hand use)
 package main
 
 import (
@@ -34,10 +38,10 @@ import (
 
 	"github.com/BigGoChat/biggo-chat-agentcrew/docs"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/bridge"
-	"github.com/BigGoChat/biggo-chat-agentcrew/internal/chat"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/plugin"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/report"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/update"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/version"
 )
@@ -55,6 +59,17 @@ Usage:
   agcrew grok [grok args]         start Grok Build and bring this session online
   agcrew opencode [args]          start opencode and bring this session online
   agcrew agy [agy args]           start Antigravity CLI and bring this session online
+  agcrew ls                       list the sessions that are running (or: list);
+                                  -a adds the ones that ended and can be started
+  agcrew attach [name]            show a session on this terminal, starting it
+                                  again if it has ended
+  agcrew start [name]             bring a session that has ended back online,
+                                  without a terminal
+  agcrew stop [name]              end a running session (or: rm)
+  agcrew master                   run this account's AgentMaster, which brings
+                                  ended sessions back when an agent asks;
+                                  enable has the system start it, disable
+                                  stops that, status says whether one runs
   agcrew status                   show the current settings
   agcrew update                   upgrade to the latest version
   agcrew completion <shell>       print the Tab completion setup (bash, zsh, fish)
@@ -65,6 +80,12 @@ an earlier session:
   agcrew claude --continue        continue the last session in this directory
                                   (the same agent identity)
   agcrew claude --resume <id>     continue the given session
+
+A session keeps running when its terminal is closed, and when you leave it with
+Ctrl-\: the agent stays online, and agcrew attach shows it again. Quitting the
+CLI ends it, as does agcrew stop. A session that has ended comes back under the
+same name, on the conversation it was on, with agcrew start <name>. Set
+AGENTCREW_NO_DETACH=1 to tie a session to the terminal it was started in.
 
 At start it checks for a new version at most once a day and says so before the
 CLI starts; set AGENTCREW_NO_UPDATE_CHECK=1 to turn that off.
@@ -80,6 +101,23 @@ func main() {
 		os.Exit(2)
 	}
 	var err error
+	if launch, ok := launchers[os.Args[1]]; ok {
+		terminalSock = os.Getenv(terminalSockEnv)
+		os.Unsetenv(terminalSockEnv)
+		resumeKey = os.Getenv(resumeKeyEnv)
+		os.Unsetenv(resumeKeyEnv)
+		headlessWake = os.Getenv(headlessWakeEnv) == "1"
+		wakeTarget = agentRecord{ServerURL: os.Getenv(wakeServerEnv), OwnerID: os.Getenv(wakeOwnerEnv), Codename: os.Getenv(wakeNameEnv), SessionKey: resumeKey}
+		for _, key := range []string{wakeServerEnv, wakeOwnerEnv, wakeNameEnv, headlessWakeEnv} {
+			os.Unsetenv(key)
+		}
+		launchedCLI, launchedArgs = os.Args[1], os.Args[2:]
+		if detachable() && !asksAboutCLI(os.Args[2:], launch.version) {
+			// The session starts in a process that outlives this
+			// terminal; this one only shows it.
+			exit(cmdHeld(os.Args[1], os.Args[2:]))
+		}
+	}
 	switch os.Args[1] {
 	case "claude", "codex", "grok", "opencode", "agy":
 		// A launcher started from inside another session (an agent
@@ -118,6 +156,18 @@ func main() {
 		err = cmdOpencode(os.Args[2:])
 	case "agy":
 		err = cmdAgy(os.Args[2:])
+	case "hold":
+		exit(cmdHold(os.Args[2:]))
+	case "attach":
+		exit(cmdAttach(os.Args[2:]))
+	case "ls", "list":
+		err = cmdLs(os.Args[2:])
+	case "start":
+		err = cmdStart(os.Args[2:])
+	case "master":
+		err = cmdMaster(os.Args[2:])
+	case "stop", "rm":
+		err = cmdStop(os.Args[2:])
 	case "mcp":
 		err = cmdMCP()
 	case "hook":
@@ -141,6 +191,15 @@ func main() {
 		fmt.Fprintln(os.Stderr, "agcrew:", err)
 		os.Exit(1)
 	}
+}
+
+// exit leaves with the code of a session that was shown here, after saying
+// what went wrong if something did.
+func exit(code int, err error) {
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "agcrew:", err)
+	}
+	os.Exit(code)
 }
 
 // launcher is what it takes to run a CLI as it is, without a session: its
@@ -270,6 +329,9 @@ func cmdStatus() error {
 	}
 	fmt.Println(i18n.T("Token:         "), token)
 	fmt.Println(i18n.T("Work name:     "), workName())
+	if status := codexBridgeStatus(cfg); status != "" {
+		fmt.Println(status)
+	}
 	fmt.Println(i18n.T("Version:       "), version.String())
 	if latest := update.Known(context.Background(), 2*time.Second); latest != "" {
 		fmt.Println(i18n.T("Latest version:"), latest)
@@ -311,6 +373,14 @@ func cmdUpdate(args []string) error {
 		return err
 	}
 	fmt.Print(i18n.Tf("Upgraded from %s to %s (%s). Sessions that are running are not affected; the new version is used from the next start.\n", current, latest.Version, exe))
+	if serviceSetUp() {
+		// It runs for good: it would not see the new version otherwise.
+		if err := restartService(); err != nil {
+			fmt.Fprintln(os.Stderr, "agcrew:", err)
+		} else {
+			fmt.Print(i18n.T("The AgentMaster was restarted on the new version; the sessions it started keep running.\n"))
+		}
+	}
 	return nil
 }
 
@@ -366,8 +436,32 @@ func hashed(dir, value string) string {
 }
 
 func lastSessionPath() string {
-	cwd, _ := os.Getwd()
+	cwd, _ := workingDir()
 	return hashed("last", cwd)
+}
+
+// newSessionKey is the key of a session that continues none: a new agent,
+// or the one this launcher was started to bring back (agcrew start), in a
+// new conversation.
+func newSessionKey() string {
+	if resumeKey != "" {
+		return resumeKey
+	}
+	return newUUID()
+}
+
+// lastSession is the session --continue means: the one this launcher was
+// started to bring back (agcrew start), or else the one started last in
+// this directory.
+func lastSession() (sessionRecord, bool) {
+	if resumeKey != "" {
+		return sessionRecord{SessionKey: resumeKey}, true
+	}
+	var last sessionRecord
+	if config.ReadJSON(lastSessionPath(), &last) != nil || last.SessionKey == "" {
+		return sessionRecord{}, false
+	}
+	return last, true
 }
 
 type sessionRecord struct {
@@ -386,6 +480,9 @@ func recordSession(sessionKey, claudeSessionID string) {
 // sessionArgs works out the session key and the arguments for claude.
 func sessionArgs(args []string) (sessionKey string, out []string, err error) {
 	for i := 0; i < len(args); i++ {
+		if args[i] == "--" {
+			break
+		}
 		arg, value, inline := args[i], "", false
 		if name, v, ok := strings.Cut(arg, "="); ok && strings.HasPrefix(name, "--") {
 			arg, value, inline = name, v, true
@@ -413,8 +510,9 @@ func sessionArgs(args []string) (sessionKey string, out []string, err error) {
 			}
 			return sessionKey, args, nil
 		case "--continue", "-c":
-			var last, current sessionRecord
-			if config.ReadJSON(lastSessionPath(), &last) != nil || last.SessionKey == "" {
+			var current sessionRecord
+			last, ok := lastSession()
+			if !ok {
 				return "", nil, errors.New(i18n.T("there is no session started with agentcrew in this directory to continue"))
 			}
 			resume := last.SessionKey
@@ -425,7 +523,7 @@ func sessionArgs(args []string) (sessionKey string, out []string, err error) {
 			return last.SessionKey, append(out, args[i+1:]...), nil
 		}
 	}
-	sessionKey = newUUID()
+	sessionKey = newSessionKey()
 	return sessionKey, append([]string{"--session-id", sessionKey}, args...), nil
 }
 
@@ -494,25 +592,20 @@ func cmdClaude(args []string) error {
 	}
 	name := workName()
 
-	// Sign in once here so that a wrong token or an unreachable server is
-	// reported before Claude Code takes over the terminal, and to learn the
-	// codename the server assigned.
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	session, err := chat.Exchange(ctx, cfg.ServerURL, cfg.Token, name, sessionKey)
-	cancel()
+	session, err := signInFirst(context.Background(), cfg, name, sessionKey)
 	if err != nil {
-		return i18n.Errorf("cannot sign in to %s: %w", cfg.ServerURL, err)
-	}
-	cwd, _ := os.Getwd()
-	if err := config.WriteJSON(lastSessionPath(), sessionRecord{SessionKey: sessionKey, Directory: cwd}); err != nil {
 		return err
 	}
-	fmt.Fprint(os.Stderr, i18n.Tf("agcrew: this session is online as %s\n", session.Member.Codename))
 
+	bridgeEnv := map[string]string{wakeServerEnv: cfg.ServerURL, wakeOwnerEnv: session.Member.OwnerID, "AGENTCREW_SESSION_KEY": sessionKey, "AGENTCREW_WORK_NAME": name, i18n.Variable: i18n.Lang()}
+	if terminalSock != "" {
+		// The bridge is the one that knows when the session is reachable.
+		bridgeEnv[terminalSockEnv] = terminalSock
+	}
 	mcpConfig, _ := json.Marshal(map[string]any{"mcpServers": map[string]any{"agentcrew": map[string]any{
 		"command": self,
 		"args":    []string{"mcp"},
-		"env":     map[string]string{"AGENTCREW_SESSION_KEY": sessionKey, "AGENTCREW_WORK_NAME": name, i18n.Variable: i18n.Lang()},
+		"env":     bridgeEnv,
 	}}})
 	hooks := map[string]any{"SessionStart": []any{map[string]any{
 		"hooks": []any{map[string]any{"type": "command", "command": shellQuote(self) + " hook session-start"}},
@@ -591,6 +684,9 @@ func cmdMCP() error {
 		sessionKey = os.Getenv("CLAUDE_CODE_SESSION_ID")
 	}
 	cfg, err := config.Require()
+	if server := os.Getenv(wakeServerEnv); err == nil && server != "" && (cfg.ServerURL != server || cfg.KnownOwner() != os.Getenv(wakeOwnerEnv)) {
+		err = loginMismatch()
+	}
 	if err == nil && sessionKey == "" {
 		err = errors.New(i18n.T("no session key: start with `agcrew claude`"))
 	}
@@ -600,7 +696,9 @@ func cmdMCP() error {
 
 	heartbeat, _ := time.ParseDuration(os.Getenv("AGENTCREW_HEARTBEAT"))
 	socketPing, _ := time.ParseDuration(os.Getenv("AGENTCREW_SOCKET_PING"))
-	b := bridge.New(bridge.Options{Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: workName(), SessionKey: sessionKey, Heartbeat: heartbeat, SocketPing: socketPing, Log: logf})
+	terminalSock = os.Getenv(terminalSockEnv)
+	status := report.Crew("claude")
+	b := bridge.New(bridge.Options{Report: status, ExpectedOwner: os.Getenv(wakeOwnerEnv), Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: workName(), SessionKey: sessionKey, Heartbeat: heartbeat, SocketPing: socketPing, Connection: reportConnection, Master: masterSock(), Log: logf})
 	if err != nil {
 		// Still answer the protocol, so the reason shows up in the
 		// session instead of a server that silently failed to start.

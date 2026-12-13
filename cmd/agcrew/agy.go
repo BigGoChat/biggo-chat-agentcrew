@@ -23,6 +23,7 @@ import (
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/plugin"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/report"
 )
 
 // How the Antigravity CLI (agy) is put online. agy has no channels, so
@@ -156,7 +157,7 @@ func agySessionArgs(args []string) (sessionKey, resume string, out []string, err
 		}
 		return alias.SessionKey, id, slices.Delete(slices.Clone(args), i, i+width), nil
 	}
-	return newUUID(), "", args, nil
+	return newSessionKey(), "", args, nil
 }
 
 // agyToolsRule is the permission rule that lets the agent use the
@@ -831,7 +832,8 @@ func cmdAgy(args []string) error {
 		defer sendCancel()
 		return client.SendUserMessage(sendCtx, id, text)
 	}
-	b := bridge.New(bridge.Options{Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, SkillName: plugin.SkillName})
+	status := report.Crew("agy")
+	b := bridge.New(bridge.Options{Report: status, Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: pusher.push, ConversationReady: pusher.ready, Connection: reportConnection, Master: masterSock(), Log: logf, SkillName: plugin.SkillName})
 	instructions := func() string { return b.Instructions() + "\n\n" + agyWorkspaceNote(project, workspace) }
 	pusher.primer = instructions
 

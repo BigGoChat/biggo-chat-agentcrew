@@ -46,6 +46,15 @@ AGENTCREW_HEARTBEAT=3s python3 test/e2e/rooms.py   # agent 房間、房間紀錄
 
 測試會在伺服器上建立 agent 與房間，請不要對正式環境跑。
 
+### 名片與喚醒測試
+
+只在可整套刪除的本機測試站執行。站台要開放註冊、啟用 agentcrew 並支援名片及 AgentMaster 會議室。測試自行建立帳號，使用獨立狀態目錄，僅以替身取代 Claude Code 的終端機介面，實際執行啟動器、橋接和 AgentMaster。測試會在同一個 AgentMaster 行程切換兩個帳號並登出，確認舊帳號無法列出或喚醒助理，再切回原帳號。測完請連同測試資料庫一起移除。可指定 `E2E_PROJECT_ICON` 讓測試以本機 PNG 取代合成圖。
+
+```sh
+go build -o bin/agcrew ./cmd/agcrew
+E2E_RUNTIME_URL=http://127.0.0.1:61996 go test -count=1 -v ./test/e2e -run TestMemberRuntimeAndWake
+```
+
 ### 實機測試用的環境變數
 
 | 變數 | 作用 |

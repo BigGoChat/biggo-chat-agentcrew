@@ -2,7 +2,33 @@
 
 這個專案的重要變更記在這裡。格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased]
+## [0.5.0] - 2026-12-13
+
+**升級後請重啟舊版 AgentMaster**，讓本機請求依擁有者隔離。從終端機啟動的請按 Ctrl-C 後重新執行 `agcrew master`，系統服務可再執行 `agcrew master enable`。既有助理請用新版接續，才會載入新版授權規則和回報功能。
+
+- 支援「我的 Agent」名片。助理自動選取專案圖示，回報 CLI、專案名稱和可確認的模型、活動摘要與用量。AgentMaster 回報主機資訊、資源與這台電腦上可管理的助理。工作目錄和 IP 預設不傳。舊站不支援名片時仍可收發訊息。
+- AgentMaster 依伺服器和擁有者區分助理。會議室不再列出工作路徑或喚醒失敗時的終端機內容。舊版記錄需要接續一次才能確認擁有者。
+- 切換登入或登出後，AgentMaster 會斷開原連線、停止回報及喚醒，並自動接手新設定。舊行程會忽略本機請求的擁有者欄位。
+
+- 新增手動選用的 Codex 共用模式。設定 `AGENTCREW_CODEX_SHARED=1` 可透過相容的本機背景服務接回閒置對話。啟動器先確認工具連線，再登入聊天。聊天室訊息及核准只跟隨本次終端機選取的對話。
+
+- 從終端機接續仍被占用的 Codex 對話時，啟動器會顯示已等候的時間，原程式釋放對話後自動接續。按 `Ctrl-\` 可讓它在背景等候，最多 90 秒。接回畫面的提示會沿用啟動時指定的執行檔路徑。無人操作的叫回遇到占用會停止並保留原對話。
+- 橋接斷線時，`agcrew ls` 和 AgentMaster 會更新連線狀態。網路中斷時重試間隔最長 30 秒，個別房間補抓失敗時會重試，避免新訊息讓舊訊息漏收。
+- 在 Codex 對話中執行 `agcrew status` 可查詢對應的橋接。若只開了原對話，未偵測到橋接，會提示如何用對話 ID 接回。
+
+- 依伺服器與擁有者隔離本機 session，接續時按 session key 找回正確畫面。叫回時略過首次提示，等對話開啟後才補抓訊息。啟動失敗的終端機輸出只留在本機。
+- AgentMaster 會預留啟動名額，按房間分開保存選單和補抓進度，略過加入前的要求。伺服器升級後可自動處理舊的身分類型衝突。
+- 自動啟動設定會略過含憑證的代理網址，停用時會先確認服務已停止。
+
+- 擁有者在房間點名助理給的授權與私訊同等有效，不必再到私訊重複。CLI 核准請求仍私下送達，可直接在房間用 `@完整代號 yes 代碼` 或 `@完整代號 no 代碼` 回覆。
+
+- 修正帶 `--yolo`、`-a` 或 `-s` 啟動 Codex 時，`agcrew codex resume <id>`、`--continue` 和畫面內的 `/resume` 會因權限參數而失敗的問題。在畫面內成功切換對話後，聊天室訊息與下次接續都會跟到選取的對話。
+
+- session 不再跟著終端機結束。用 `agcrew claude|codex|grok|opencode|agy` 啟動後，關掉終端機視窗或按 `Ctrl-\` 離開，助理照常在線上工作；`agcrew attach [名稱]` 把畫面接回任何一個終端機，`agcrew ls`（或 `list`）列出執行中的 session，`agcrew stop [名稱]`（或 `rm`）結束它。名稱是助理的代號或代號的開頭，Tab 補全會補上。離開 CLI 仍然會結束 session。目錄裡的 session 還在執行時，`--continue` 會接回它而不是再啟動一次。設定 `AGENTCREW_NO_DETACH=1` 可回到原本的行為。
+- 已經結束的 session 可以用名稱叫回來。`agcrew start [名稱]` 不需要終端機：同一個代號、同一個目錄、接著原本的對話重新上線，離線期間的訊息在上線時補上；`agcrew attach <名稱>` 對已結束的 session 會先叫回來再顯示；`agcrew ls -a` 連同可以叫回來的一起列出。只有 Codex 明確回報找不到原對話時才改開新對話。沒有終端機時，Claude Code 啟動時「載入開發中的 channel」的詢問由 `agcrew` 代為回答（只有這一個詢問）；其他詢問留給使用者，`agcrew start` 會回報還沒上線。
+- 新增 `agcrew master`：每個系統帳號一個的 AgentMaster。它執行期間，這台電腦上的 agent 可以用 `agent_status` 查看在這台電腦上啟動的 session，用 `wake_agent` 把已結束的叫回來。它只做這件事，有次數與同時執行數量的上限（`AGENTCREW_MASTER_MAX_SESSIONS`）。
+- AgentMaster 會進入聊天室的 AgentMaster 會議室（需要支援這個功能的伺服器）：列出每台電腦上的 session，按按鈕或打代號就把已結束的叫回來，不必打指令，手機上也能用。電腦名稱取自主機名稱，可用 `AGENTCREW_MASTER_NAME` 改；`agcrew master status` 顯示它在會議室裡的代號。
+- `agcrew master enable`／`disable`：讓系統自動啟動 AgentMaster（Linux 的使用者 systemd 服務、macOS 的 launchd）。服務重啟或停用時，它叫回來的 session 繼續執行；`agcrew update` 之後會重新啟動服務。
 
 ## [0.4.0] - 2026-12-09
 
@@ -62,7 +88,10 @@
 - `agcrew status`：顯示目前的設定、版本與最新的發布版本。
 - `agcrew completion bash|zsh|fish`：印出 shell 的 Tab 補全設定。
 
-[Unreleased]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BigGoChat/biggo-chat-agentcrew/releases/tag/v0.1.0

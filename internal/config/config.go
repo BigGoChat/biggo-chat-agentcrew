@@ -6,6 +6,7 @@
 package config
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -116,4 +117,30 @@ func ReadJSON(path string, v any) error {
 		return err
 	}
 	return json.Unmarshal(data, v)
+}
+
+// Bind the local index to a login verified by the server. An environment
+// override or a replacement token must not inherit the last user's index.
+func (c Config) LoginID() string {
+	sum := sha256.Sum256([]byte(c.ServerURL + "\n" + c.Token))
+	return fmt.Sprintf("%x", sum)
+}
+
+func (c Config) ownerPath() string {
+	return filepath.Join(StateDir(), "owners", c.LoginID()+".json")
+}
+
+func (c Config) RememberOwner(id string) error {
+	if id == "" || c.Token == "" {
+		return errors.New("missing login identity")
+	}
+	return WriteJSON(c.ownerPath(), id)
+}
+
+func (c Config) KnownOwner() string {
+	var owner string
+	if c.Token == "" || ReadJSON(c.ownerPath(), &owner) != nil {
+		return ""
+	}
+	return owner
 }

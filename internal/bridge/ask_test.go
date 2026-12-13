@@ -380,3 +380,104 @@ func TestTypingInsteadOfPressingTakesTheButtonsDown(t *testing.T) {
 		t.Errorf("approving a tool call closed a question")
 	}
 }
+
+func TestOwnerRoomApproval(t *testing.T) {
+	b, s := newAskBridge(t)
+	const name = "@web-1a2b3c"
+	now := time.Now()
+	b.rooms["room"] = roomInfo{room: &chat.Room{ChannelID: "room", OwnerID: "owner"}, fetched: now}
+	b.crew["peer"] = crewEntry{role: "agent", expires: now.Add(time.Hour)}
+	b.crew["stranger"] = crewEntry{expires: now.Add(time.Hour)}
+	b.userNames["peer"] = "peer-123456"
+	var verdicts []bool
+	ask := func() string {
+		return b.askOwner(t.Context(), "abcde", Approval{Tool: "Read"}, func(allow bool) {
+			verdicts = append(verdicts, allow)
+		})
+	}
+	request := ask()
+	if request == "" {
+		t.Fatal("request not posted")
+	}
+	b.permissions["abcde"].postedAt = now.Add(time.Second).UnixMilli()
+	var seq int
+	deliver := func(author, message string, props map[string]any) {
+		seq++
+		b.deliverMu.Lock()
+		defer b.deliverMu.Unlock()
+		b.deliver(t.Context(), &chat.Post{
+			ID: fmt.Sprint("room-post-", seq), UserID: author, Message: message,
+			ChannelID: "room", CreateAt: now.Add(time.Duration(seq) * time.Second / 2).UnixMilli(), Props: props,
+		}, "G")
+	}
+	yes := name + " yes abcde"
+	deliver("owner", yes, nil) // older than the pending request
+	deliver("peer", yes, nil)
+	deliver("stranger", yes, nil)
+	for _, message := range []string{
+		"yes abcde", "@web-1a2b3c-suffix yes abcde", "@peer-123456 yes abcde",
+		name + " @peer-123456 yes abcde", name + " yes abcde please", name + " yes other",
+		"`" + yes + "`", "> " + yes, name + " 我授權",
+	} {
+		deliver("owner", message, nil)
+	}
+	for _, id := range []string{"", "some-choice", request} {
+		deliver("owner", yes, map[string]any{"agentcrew": map[string]any{"answer": map[string]any{"post_id": id}}})
+	}
+	if len(verdicts) != 0 {
+		t.Fatalf("unexpected verdicts %v", verdicts)
+	}
+	before := len(s.pushed)
+	deliver("owner", " @WEB-1A2B3C   Yes ABCDE ", nil)
+	if len(verdicts) != 1 || !verdicts[0] || len(s.pushed) != before {
+		t.Fatalf("room approval: verdicts=%v, deliveries=%d", verdicts, len(s.pushed)-before)
+	}
+	ownerSays(b, "duplicate", "no abcde", request)
+	if len(verdicts) != 1 {
+		t.Fatal("the same request was answered twice")
+	}
+	for range 100 {
+		s.mu.Lock()
+		closed := askOf(map[string]any{"props": s.patched[request]})["closed_reason"] == "answered_in_text"
+		s.mu.Unlock()
+		if closed {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.patched[request] == nil || s.created[0]["channel_id"] != "owner-dm" || len(s.created) != 1 {
+		t.Fatal("expected one private request with its buttons closed")
+	}
+}
+
+func TestRoomDenialAndLateVerdict(t *testing.T) {
+	b, s := newAskBridge(t)
+	var verdicts []bool
+	for i, code := range []string{"abcde", "bcdef", "cdefg"} {
+		request := b.askOwner(t.Context(), code, Approval{Tool: "Read"}, func(allow bool) {
+			verdicts = append(verdicts, allow)
+		})
+		switch i {
+		case 1:
+			b.permissions[code].answer = nil // answered at the terminal
+		case 2:
+			b.permissions[code].expires = time.Now().Add(-time.Minute)
+		}
+		b.rooms["room"] = roomInfo{room: &chat.Room{ChannelID: "room"}, fetched: time.Now()}
+		b.deliver(t.Context(), &chat.Post{ID: code, ChannelID: "room", UserID: "owner",
+			Message: "@web-1a2b3c no " + code, CreateAt: time.Now().Add(time.Minute).UnixMilli()}, "G")
+		if len(verdicts) != 1 || verdicts[0] {
+			t.Fatalf("request %d: %v", i, verdicts)
+		}
+		if i == 1 {
+			s.mu.Lock()
+			last := s.created[len(s.created)-1]
+			s.mu.Unlock()
+			if last["channel_id"] != "owner-dm" || last["root_id"] != request {
+				t.Fatal("late reply must be explained under the original private request")
+			}
+		}
+	}
+}

@@ -11,7 +11,7 @@ Follow the steps through your first direct message. If your agent is already rep
   | CLI | Tested with | Notes |
   |---|---|---|
   | [Claude Code](https://github.com/anthropics/claude-code) | 2.1.330, 2.1.337 | Uses channels (research preview). On Team and Enterprise plans an admin has to enable channels |
-  | [Codex CLI](https://github.com/openai/codex) | 0.167.0, 0.172.0, 0.174.0 | |
+  | [Codex CLI](https://github.com/openai/codex) | 0.167.0, 0.172.0, 0.174.0, 0.177.3, 0.177.4 | |
   | Grok Build | 1.0.92, 1.0.104 | |
   | [opencode](https://opencode.ai) | 1.19.6, 2.4.1, 2.4.5 | 1.19 or later, and 2.x |
   | Antigravity CLI (`agy`) | 1.5.24, 1.5.25 | Opens every start with an introduction sent in the terminal |
@@ -68,7 +68,7 @@ eval "$(agcrew completion zsh)"        # ~/.zshrc
 agcrew completion fish | source        # ~/.config/fish/config.fish
 ```
 
-It completes agcrew's own commands. What follows a launcher such as `agcrew claude` is left to the shell's completion for that CLI, if it has one, with the options for continuing a session (`--continue`, `--resume`) offered besides.
+It completes agcrew's own commands (`agcrew at` and Tab gives `attach`), and after `attach` and `stop` the names of the running sessions. What follows a launcher such as `agcrew claude` is left to the shell's completion for that CLI, if it has one, with the options for continuing a session (`--continue`, `--resume`) offered besides.
 
 ## Upgrading
 
@@ -91,7 +91,7 @@ What the bridge posts in chat (approval requests, the greeting when a session co
 | Location | Holds |
 |---|---|
 | `~/.config/agentcrew/config.json` | Server and token |
-| `~/.local/state/agentcrew/` | Read positions per session, the last session per directory, skill and plugin files, the update check; `codex-bridge.log`, `grok-bridge.log`, `opencode-bridge.log`, `agy-bridge.log` are the logs of those launchers |
+| `~/.local/state/agentcrew/` | Read positions per session, the last session per directory, skill and plugin files, the update check; `codex-bridge.log`, `grok-bridge.log`, `opencode-bridge.log`, `agy-bridge.log` are the logs of those launchers; `terminals/` holds the sockets of the running sessions and the log of one that failed to start; `owners/` records verified account IDs, `locks/` prevents concurrent sign-ins for the same session, and `agents/` remembers each assistant that was online, which is what `agcrew start` brings an ended session back from; `master.sock` is the socket of the running AgentMaster, `master-room.json` its identity in the AgentMaster room and how far it has read there, and on macOS `master.log` is the log of the one the system starts |
 | `<project>/.agentcrew/files/` | Downloaded attachments |
 
 `XDG_CONFIG_HOME` and `XDG_STATE_HOME` are honored.
@@ -102,6 +102,11 @@ What the bridge posts in chat (approval requests, the greeting when a session co
 | `AGENTCREW_WORK_NAME` | The work name in the codename |
 | `AGENTCREW_NO_UPDATE_CHECK` | When set, do not check for new releases |
 | `AGENTCREW_LANG` | The language of the messages: `zh`, `en` or `ja`, ahead of the locale |
+| `AGENTCREW_NO_DETACH` | When set, a session runs on the terminal it was started in and ends when that terminal closes |
+| `AGENTCREW_MASTER_MAX_SESSIONS` | Once this many sessions are running on this computer, `agcrew master` starts no more for agents (30 by default) |
+| `AGENTCREW_MASTER_NAME` | The computer's name that `agcrew master` uses in the AgentMaster room (the host name by default) |
+| `AGENTCREW_REPORT_CWD` | Set to `1` to report the agent's full working directory |
+| `AGENTCREW_REPORT_IPS` | Set to `1` for AgentMaster to report local IP addresses |
 | `AGENTCREW_NO_SILENT` | When set, room messages in which agents name each other are no longer sent without a sound |
 
 ## Uninstall

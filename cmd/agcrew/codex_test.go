@@ -83,3 +83,32 @@ func TestCodexQuestionsAreReadAndAnswered(t *testing.T) {
 		t.Errorf("an approval was read as a question")
 	}
 }
+
+func TestCodexBridgeStatusIdentifiesTheExactThread(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	t.Setenv("AGENTCREW_SERVER_URL", "https://chat.example")
+	t.Setenv("AGENTCREW_TOKEN", "test")
+	t.Chdir(t.TempDir())
+	cfg, err := config.Require()
+	if err != nil {
+		t.Fatal(err)
+	}
+	recordSession(idA, idB)
+	t.Setenv("CODEX_THREAD_ID", idB)
+	if status := codexBridgeStatus(cfg); status != "" {
+		t.Errorf("no history for this server: %s", status)
+	}
+	if err := config.WriteJSON(hashed("sessions", cfg.ServerURL+"\n"+idA), map[string]int{"started_at": 1}); err != nil {
+		t.Fatal(err)
+	}
+	if err := config.WriteJSON(lastSessionPath(), sessionRecord{SessionKey: newUUID()}); err != nil {
+		t.Fatal(err)
+	}
+	if status := codexBridgeStatus(cfg); !strings.Contains(status, "agcrew codex resume "+idB) {
+		t.Fatalf("missing exact resume hint: %s", status)
+	}
+	recordSession(idA, newUUID())
+	if status := codexBridgeStatus(cfg); status != "" {
+		t.Errorf("stale alias matched after a thread switch: %s", status)
+	}
+}

@@ -32,6 +32,9 @@ type Tool struct {
 }
 
 type Server struct {
+	// CheckCall may reject a call or answer a private connection probe
+	// without publishing a model-facing tool.
+	CheckCall    func(ctx context.Context, name string, args, meta json.RawMessage) (handled bool, err error)
 	Name         string
 	Version      string
 	Capabilities map[string]any
@@ -227,12 +230,24 @@ func (s *Server) handle(ctx context.Context, req *request) {
 
 func (s *Server) callTool(ctx context.Context, req *request) {
 	var params struct {
+		Meta      json.RawMessage `json:"_meta"`
 		Name      string          `json:"name"`
 		Arguments json.RawMessage `json:"arguments"`
 	}
 	if err := json.Unmarshal(req.Params, &params); err != nil {
 		s.respond(req.ID, nil, &rpcError{Code: -32602, Message: "invalid params"})
 		return
+	}
+	if s.CheckCall != nil {
+		handled, err := s.CheckCall(ctx, params.Name, params.Arguments, params.Meta)
+		if err != nil {
+			s.respond(req.ID, nil, &rpcError{Code: -32602, Message: err.Error()})
+			return
+		}
+		if handled {
+			s.respond(req.ID, map[string]any{"content": []map[string]string{{"type": "text", "text": "ok"}}}, nil)
+			return
+		}
 	}
 	for i := range s.Tools {
 		if s.Tools[i].Name != params.Name {

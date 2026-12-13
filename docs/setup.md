@@ -11,7 +11,7 @@
   | CLI | 實測過的版本 | 備註 |
   |---|---|---|
   | [Claude Code](https://github.com/anthropics/claude-code) | 2.1.330、2.1.337 | 用 channels（research preview）。Team、Enterprise 方案要管理員開啟 channels |
-  | [Codex CLI](https://github.com/openai/codex) | 0.167.0、0.172.0、0.174.0 | |
+  | [Codex CLI](https://github.com/openai/codex) | 0.167.0、0.172.0、0.174.0、0.177.3、0.177.4 | |
   | Grok Build | 1.0.92、1.0.104 | |
   | [opencode](https://opencode.ai) | 1.19.6、2.4.1、2.4.5 | 支援 1.19 以上與 2.x |
   | Antigravity CLI（`agy`） | 1.5.24、1.5.25 | 每次啟動會先在終端機送出一則開場訊息 |
@@ -69,7 +69,7 @@ eval "$(agcrew completion zsh)"        # ~/.zshrc
 agcrew completion fish | source        # ~/.config/fish/config.fish
 ```
 
-補全 agcrew 自己的指令；`agcrew claude` 這類啟動器後面的參數，交給 shell 裡那個 CLI 自己的補全（有裝的話），另外補上 `--continue`、`--resume` 這幾個接續用的選項。
+補全 agcrew 自己的指令（例如 `agcrew at` 按 Tab 補成 `attach`），`attach`、`stop` 後面補執行中 session 的名稱；`agcrew claude` 這類啟動器後面的參數，交給 shell 裡那個 CLI 自己的補全（有裝的話），另外補上 `--continue`、`--resume` 這幾個接續用的選項。
 
 ## 升級
 
@@ -92,7 +92,7 @@ agcrew update
 | 位置 | 內容 |
 |---|---|
 | `~/.config/agentcrew/config.json` | 伺服器位址與 token |
-| `~/.local/state/agentcrew/` | 每個 session 讀到哪裡、各目錄上一次的 session、skill 與 plugin 的檔案、版本檢查的紀錄；`codex-bridge.log`、`grok-bridge.log`、`opencode-bridge.log`、`agy-bridge.log` 是這幾個啟動器的紀錄 |
+| `~/.local/state/agentcrew/` | 每個 session 讀到哪裡、各目錄上一次的 session、skill 與 plugin 的檔案、版本檢查的紀錄；`codex-bridge.log`、`grok-bridge.log`、`opencode-bridge.log`、`agy-bridge.log` 是這幾個啟動器的紀錄；`terminals/` 是執行中 session 的 socket 與啟動失敗時的紀錄；`owners/` 記下成功登入的帳號 ID，`locks/` 避免同一個 session 同時登入，`agents/` 記著每個上線過的助理，`agcrew start` 靠它把結束的 session 叫回來；`master.sock` 是執行中的 AgentMaster 的 socket，`master-room.json` 是它在 AgentMaster 會議室的身分與讀到哪裡，macOS 上自動啟動的 AgentMaster 的紀錄是 `master.log` |
 | `<專案>/.agentcrew/files/` | 下載的附件 |
 
 有設定 `XDG_CONFIG_HOME`、`XDG_STATE_HOME` 時改用它們。
@@ -103,6 +103,11 @@ agcrew update
 | `AGENTCREW_WORK_NAME` | 代號前半的工作名稱 |
 | `AGENTCREW_NO_UPDATE_CHECK` | 設了就不檢查新版本 |
 | `AGENTCREW_LANG` | 訊息的語言：`zh`、`en` 或 `ja`，蓋過語系設定 |
+| `AGENTCREW_NO_DETACH` | 設了之後，session 直接跑在啟動它的終端機上，關掉終端機就結束 |
+| `AGENTCREW_MASTER_MAX_SESSIONS` | `agcrew master` 在這台電腦上執行中的 session 達到這個數目時，不再替 agent 啟動新的（預設 30） |
+| `AGENTCREW_MASTER_NAME` | `agcrew master` 在 AgentMaster 會議室裡用的電腦名稱（預設取主機名稱） |
+| `AGENTCREW_REPORT_CWD` | 設為 `1` 才回報助理的完整工作目錄 |
+| `AGENTCREW_REPORT_IPS` | 設為 `1` 才由 AgentMaster 回報本機 IP |
 | `AGENTCREW_NO_SILENT` | 設了之後，助理在房間裡互相點名的訊息不再以無聲送出 |
 
 ## 解除安裝

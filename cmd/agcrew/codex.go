@@ -9,25 +9,31 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/bridge"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/codex"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/detach"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/mcp"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/plugin"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/pty"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/report"
 )
 
 // How Codex is put online. Codex has no channels; what it has is the
 // app-server its own terminal UI talks to, which accepts more than one
 // client. So this process:
 //
-//  1. starts a private `codex app-server` on a Unix socket, configured with
+//  1. normally starts a private `codex app-server` on a Unix socket, with
 //     the agentcrew tools as an MCP server;
 //  2. runs the bridge itself, and connects to that app-server as a second
 //     client to start a turn whenever a chat message arrives;
@@ -38,11 +44,56 @@ import (
 // alive, so those processes must not each be a bridge: they are thin pipes
 // (`agcrew mcp` with AGENTCREW_TOOLS_SOCK set) to the one bridge here.
 
+// A native Codex resume opens the thread without starting its bridge.
+// Never suggest --continue here: a newer agent may share this directory.
+func codexBridgeStatus(cfg config.Config) string {
+	id := strings.ToLower(os.Getenv("CODEX_THREAD_ID"))
+	if !uuidPattern.MatchString(id) || cfg.Token == "" {
+		return ""
+	}
+	var alias, current sessionRecord
+	if config.ReadJSON(hashed("aliases", id), &alias) != nil || alias.ClaudeSessionID != id || alias.SessionKey == "" {
+		return ""
+	}
+	dir, err := os.Stat(alias.Directory)
+	cwd, cwdErr := os.Stat(".")
+	if err != nil || cwdErr != nil || !os.SameFile(dir, cwd) {
+		return ""
+	}
+	key := alias.SessionKey
+	if config.ReadJSON(hashed("keys", key), &current) != nil || current.ClaudeSessionID != id || current.SessionKey != key {
+		return ""
+	}
+	if h, ok := heldByKey(visibleHeld(), key); ok && h.CLI == "codex" {
+		if h.Online {
+			return i18n.T("Codex chat bridge connected.")
+		}
+		return i18n.T("Codex chat bridge disconnected. The launcher is running.")
+	}
+	var r agentRecord
+	if owner := cfg.KnownOwner(); owner != "" && config.ReadJSON(agentPath(cfg.ServerURL, owner, key), &r) == nil && r.alive() {
+		return i18n.T("Codex launcher running directly. Chat connection status unavailable.")
+	}
+	// Older releases recorded no launcher PID. A local cursor can only
+	// establish prior use on this server, not a live connection or identity.
+	if _, err := os.Stat(hashed("sessions", cfg.ServerURL+"\n"+key)); err != nil {
+		return ""
+	}
+	if codexWriterBusy(id) {
+		return i18n.Tf("No chat bridge detected. Codex still has this thread open. Close it in all apps, then run agcrew codex resume %s in a terminal. It will wait for the thread to be released.", id)
+	}
+	return i18n.Tf("No chat bridge detected for this Codex thread. To reconnect, exit Codex and run agcrew codex resume %s", id)
+}
+
 // codexSessionArgs works out the session key and the arguments for the
 // Codex terminal UI.
 func codexSessionArgs(args []string) (sessionKey string, out []string, err error) {
+	options := args
+	if end := slices.Index(args, "--"); end >= 0 {
+		options = args[:end]
+	}
 	// Only the long form: -c is Codex's own flag for config overrides.
-	if i := slices.IndexFunc(args, func(a string) bool { return a == "--continue" }); i >= 0 {
+	if i := slices.Index(options, "--continue"); i >= 0 {
 		key, thread, err := continueKey()
 		if err != nil {
 			return "", nil, err
@@ -50,13 +101,23 @@ func codexSessionArgs(args []string) (sessionKey string, out []string, err error
 		out = append(slices.Clone(args[:i]), "resume", thread)
 		return key, append(out, args[i+1:]...), nil
 	}
-	if i := slices.Index(args, "resume"); i >= 0 && i+1 < len(args) && uuidPattern.MatchString(args[i+1]) {
-		return keyForConversation(strings.ToLower(args[i+1])), args, nil
+	if id := codexResumeID(options); id != "" {
+		return keyForConversation(id), args, nil
 	}
-	if slices.Contains(args, "resume") || slices.Contains(args, "fork") {
+	if slices.Contains(options, "resume") || slices.Contains(options, "fork") {
 		return "", nil, errors.New(i18n.T("Give the id of the session to continue (agcrew codex resume <id>), or use --continue for the last session in this directory"))
 	}
-	return newUUID(), args, nil
+	return newSessionKey(), args, nil
+}
+
+func codexResumeID(args []string) string {
+	if end := slices.Index(args, "--"); end >= 0 {
+		args = args[:end]
+	}
+	if i := slices.Index(args, "resume"); i >= 0 && i+1 < len(args) && uuidPattern.MatchString(args[i+1]) {
+		return strings.ToLower(args[i+1])
+	}
+	return ""
 }
 
 // tomlString quotes a value for a `-c key=value` override.
@@ -94,9 +155,21 @@ func cmdCodex(args []string) error {
 	if err != nil {
 		return err
 	}
-	sessionKey, codexArgs, err := codexSessionArgs(args)
+	uiArgs, permissions := codexPermissionArgs(args)
+	sessionKey, codexArgs, err := codexSessionArgs(uiArgs)
 	if err != nil {
 		return err
+	}
+	target := codexResumeID(codexArgs)
+	managed := sharedCodexSocket(codexBin, target)
+	if id := target; id != "" && managed == "" {
+		var wait time.Duration
+		if !headlessWake && pty.IsTerminal(os.Stdin) {
+			wait = 90 * time.Second
+		}
+		if err := waitForCodexWriter(id, wait, os.Stderr); err != nil {
+			return err
+		}
 	}
 	name := workName()
 
@@ -110,7 +183,7 @@ func cmdCodex(args []string) error {
 	codexSock := filepath.Join(runDir, "codex.sock")
 	toolsSock := filepath.Join(runDir, "tools.sock")
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGHUP, syscall.SIGTERM)
 	defer cancel()
 
 	logFile, logf, err := openBridgeLog("codex-bridge.log")
@@ -119,64 +192,117 @@ func cmdCodex(args []string) error {
 	}
 	defer logFile.Close()
 
+	var missing, fresh atomic.Bool
 	pusher := newSessionPusher(sessionKey, logf)
-	b := bridge.New(bridge.Options{Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, SkillName: plugin.SkillName})
-	pusher.primer = b.Instructions
-
-	session, err := signInFirst(ctx, cfg, name, sessionKey)
-	if err != nil {
-		return err
+	status := report.Crew("codex")
+	connection := func(online bool) {
+		if terminalSock != "" {
+			_ = detach.ReportConnection(terminalSock, online, fresh.Load())
+		}
 	}
-
-	listener, err := serveTools(ctx, b, toolsSock, nil)
+	var shared *codex.Shared
+	var guard func(*mcp.Server)
+	push := pusher.push
+	if managed != "" {
+		codexSock = managed
+		shared = &codex.Shared{Initial: target, Command: self, Socket: toolsSock}
+		guard = shared.Protect
+		// Do not acknowledge a post while a stale binding could lose it.
+		var deliveryMu sync.Mutex
+		primed := map[string]bool{}
+		push = func(content string, meta map[string]string) error {
+			deliveryMu.Lock()
+			defer deliveryMu.Unlock()
+			id := pusher.conversation()
+			text := channelTag(content, meta)
+			if !primed[id] {
+				text = "[agentcrew] " + pusher.primer() + "\n\n" + text
+			}
+			if err := pusher.send(id, text); err != nil {
+				return err
+			}
+			primed[id] = true
+			return nil
+		}
+		fmt.Fprintln(os.Stderr, i18n.T("agcrew: using the shared Codex daemon. Only use this mode with trusted local clients."))
+	}
+	b := bridge.New(bridge.Options{Report: status, Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: push, ConversationReady: pusher.ready, Connection: connection, Master: masterSock(), Log: logf, SkillName: plugin.SkillName, InlineSkill: shared != nil})
+	pusher.primer = b.Instructions
+	var codename string
+	login := func() error {
+		session, err := signInFirst(ctx, cfg, name, sessionKey)
+		if err != nil {
+			return err
+		}
+		codename = session.Member.Codename
+		return nil
+	}
+	if shared == nil {
+		if err := login(); err != nil {
+			return err
+		}
+	} else {
+		shared.Activate = func() error {
+			if err := login(); err != nil {
+				logf("shared Codex sign-in failed: %v", err)
+				return err
+			}
+			go b.Run(ctx)
+			return nil
+		}
+	}
+	defer func() { logf("Codex launcher exited (thread %q)", pusher.conversation()) }()
+	listener, err := serveGuardedTools(ctx, b, toolsSock, nil, guard)
 	if err != nil {
 		return err
 	}
 	defer listener.Close()
 
-	// The app-server, in its own process group so that Ctrl-C in the
-	// terminal reaches the terminal UI and not it.
-	override := func(key, value string) []string { return []string{"-c", "mcp_servers.agentcrew." + key + "=" + value} }
-	serverArgs := []string{"app-server", "--listen", "unix://" + codexSock}
-	serverArgs = append(serverArgs, override("command", tomlString(self))...)
-	serverArgs = append(serverArgs, override("args", `["mcp"]`)...)
-	serverArgs = append(serverArgs, override("env", "{AGENTCREW_TOOLS_SOCK="+tomlString(toolsSock)+"}")...)
-	// The agent answers chat with these tools; asking the person at the
-	// terminal to approve each reply would defeat the purpose.
-	serverArgs = append(serverArgs, override("default_tools_approval_mode", `"approve"`)...)
-	server := exec.CommandContext(ctx, codexBin, serverArgs...)
-	server.Stdout, server.Stderr = logFile, logFile
-	server.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	if err := server.Start(); err != nil {
-		return i18n.Errorf("cannot start codex app-server: %w", err)
-	}
-	serverExited := make(chan struct{})
-	go func() {
-		_ = server.Wait()
-		close(serverExited)
-	}()
-	defer func() {
-		cancel()
-		select {
-		case <-serverExited:
-		case <-time.After(5 * time.Second):
+	if shared == nil {
+		// The app-server, in its own process group so that Ctrl-C in the
+		// terminal reaches the terminal UI and not it.
+		override := func(key, value string) []string { return []string{"-c", "mcp_servers.agentcrew." + key + "=" + value} }
+		serverArgs := []string{"app-server", "--listen", "unix://" + codexSock}
+		serverArgs = append(serverArgs, override("command", tomlString(self))...)
+		serverArgs = append(serverArgs, override("args", `["mcp"]`)...)
+		serverArgs = append(serverArgs, override("env", "{AGENTCREW_TOOLS_SOCK="+tomlString(toolsSock)+"}")...)
+		// The agent answers chat with these tools; asking the person at the
+		// terminal to approve each reply would defeat the purpose.
+		serverArgs = append(serverArgs, override("default_tools_approval_mode", `"approve"`)...)
+		server := exec.CommandContext(ctx, codexBin, serverArgs...)
+		server.Stdout, server.Stderr = logFile, logFile
+		server.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		if err := server.Start(); err != nil {
+			return i18n.Errorf("cannot start codex app-server: %w", err)
 		}
-	}()
+		serverExited := make(chan struct{})
+		go func() {
+			_ = server.Wait()
+			close(serverExited)
+		}()
+		defer func() {
+			cancel()
+			select {
+			case <-serverExited:
+			case <-time.After(5 * time.Second):
+			}
+		}()
 
-	startCtx, startCancel := context.WithTimeout(ctx, 30*time.Second)
-	err = waitForSocket(startCtx, codexSock, "codex app-server", serverExited)
-	startCancel()
-	if err != nil {
-		return i18n.Errorf("%w (log: %s)", err, logFile.Name())
+		startCtx, startCancel := context.WithTimeout(ctx, 30*time.Second)
+		err = waitForSocket(startCtx, codexSock, "codex app-server", serverExited)
+		startCancel()
+		if err != nil {
+			return i18n.Errorf("%w (log: %s)", err, logFile.Name())
+		}
 	}
-
 	var client *codex.Client
 	dialed := make(chan struct{})
 	// retrySubscribe cuts the wait short once this client has started a
 	// turn, which is when a new thread can first be subscribed to.
 	retrySubscribe := make(chan struct{}, 1)
-	pusher.onSwitch = func(id string, first bool) {
-		// Runs on the client's read loop: nothing here may wait for it.
+	pusher.selectReport = status.Select
+	pusher.onSwitch = func(id string, _ bool) {
+		// Do not delay the UI while the new thread becomes subscribable.
 		go func() {
 			select {
 			case <-dialed:
@@ -190,9 +316,10 @@ func cmdCodex(args []string) error {
 			// has started, so keep trying while it is the current one.
 			for attempt := 0; pusher.conversation() == id; attempt++ {
 				subscribeCtx, subscribeCancel := context.WithTimeout(ctx, 30*time.Second)
-				err := client.Subscribe(subscribeCtx, id)
+				result, err := client.Subscribe(subscribeCtx, id)
 				subscribeCancel()
 				if err == nil {
+					status.Codex("thread/resume", result)
 					logf("subscribed to thread %s", id)
 					return
 				}
@@ -207,33 +334,46 @@ func cmdCodex(args []string) error {
 				}
 			}
 		}()
-		if !first {
-			go announceNewConversation(ctx, b, session.Member.Codename)
-		}
 	}
 	asks := &codexAsks{open: map[string]context.CancelFunc{}, changes: map[string]string{}}
 	client, err = codex.Dial(ctx, codexSock, func(method string, params json.RawMessage) {
-		asks.notified(method, params)
-		if method != "thread/started" {
+		// A shared daemon's account-wide events have no thread identity.
+		if shared == nil || method != "account/rateLimits/updated" {
+			status.Codex(method, params)
+		}
+		if method != "serverRequest/resolved" && method != "item/started" {
 			return
 		}
-		if id, main := codex.StartedThread(params); main {
-			logf("codex thread %s", id)
-			pusher.setConversation(id)
+		var p struct{ ThreadID, TurnID string }
+		if json.Unmarshal(params, &p) == nil && p.ThreadID != "" && p.ThreadID == pusher.conversation() && (shared == nil || method == "serverRequest/resolved" || shared.Allows(p.ThreadID, p.TurnID)) {
+			asks.notified(method, params)
 		}
 	}, func(c *codex.Client, id json.RawMessage, method string, params json.RawMessage) {
 		// Approvals reach every client, the terminal UI included, and the
 		// first answer counts. They go to the owner in the DM as well.
 		askCtx, askCancel := context.WithCancel(ctx)
 		defer askCancel()
+		var p struct{ ThreadID, TurnID string }
+		if json.Unmarshal(params, &p) != nil || p.ThreadID == "" {
+			return
+		}
+		valid := func() bool {
+			return askCtx.Err() == nil && p.ThreadID == pusher.conversation() && (shared == nil || shared.Allows(p.ThreadID, p.TurnID))
+		}
+		if !valid() {
+			return
+		}
 		key := string(id)
+		asks.add(key, askCancel)
+		defer asks.remove(key)
+		if !valid() {
+			return
+		}
 		if questions, ids, ok := codexQuestions(method, params); ok {
 			// The model's own question to its user, which it asks in plan
 			// mode. It reaches every client as well.
-			asks.add(key, askCancel)
-			defer asks.remove(key)
 			answers, answered := b.AskQuestions(askCtx, "Codex", questions)
-			if !answered {
+			if !answered || !valid() {
 				return
 			}
 			logf("question %s answered in chat", key)
@@ -246,10 +386,8 @@ func cmdCodex(args []string) error {
 		if !ok {
 			return
 		}
-		asks.add(key, askCancel)
-		defer asks.remove(key)
 		allow, answered := b.AskOwner(askCtx, approval)
-		if !answered {
+		if !answered || !valid() {
 			return
 		}
 		decision := "decline"
@@ -267,22 +405,37 @@ func cmdCodex(args []string) error {
 	defer client.Close()
 	close(dialed)
 
-	// The chat skill, for this app-server only. Without it the rules go
-	// with the first message instead.
-	skillCtx, skillCancel := context.WithTimeout(ctx, 30*time.Second)
-	skillRoot, err := plugin.WriteSkill(filepath.Join(config.StateDir(), "skills"))
-	if err == nil {
-		err = client.SetSkillRoots(skillCtx, []string{skillRoot})
-	}
-	skillCancel()
-	if err != nil {
-		logf("chat skill not given to codex, sending its rules instead: %v", err)
-		b.InlineSkill()
+	if shared != nil {
+		shared.Client = client
+		go func() {
+			select {
+			case <-client.Done():
+				cancel()
+			case <-ctx.Done():
+			}
+		}()
+	} else {
+		// The chat skill, for this app-server only. Without it the rules go
+		// with the first message instead.
+		skillCtx, skillCancel := context.WithTimeout(ctx, 30*time.Second)
+		skillRoot, err := plugin.WriteSkill(filepath.Join(config.StateDir(), "skills"))
+		if err == nil {
+			err = client.SetSkillRoots(skillCtx, []string{skillRoot})
+		}
+		skillCancel()
+		if err != nil {
+			logf("chat skill not given to codex, sending its rules instead: %v", err)
+			b.InlineSkill()
+		}
 	}
 	pusher.send = func(thread, text string) error {
 		sendCtx, sendCancel := context.WithTimeout(ctx, 30*time.Second)
 		defer sendCancel()
-		err := client.StartTurn(sendCtx, thread, text)
+		start := client.StartTurn
+		if shared != nil {
+			start = shared.StartTurn
+		}
+		err := start(sendCtx, thread, text)
 		select {
 		case retrySubscribe <- struct{}{}:
 		default:
@@ -290,28 +443,43 @@ func cmdCodex(args []string) error {
 		return err
 	}
 
-	// thread/started covers a new conversation. A resumed one may already
-	// be loaded without that notification, so look for it as well.
-	go func() {
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(2 * time.Second):
-			}
-			if pusher.conversation() != "" {
-				return
-			}
-			if threads, err := client.LoadedThreads(ctx); err == nil && len(threads) > 0 {
-				logf("codex thread %s (already loaded)", threads[0])
-				pusher.setConversation(threads[0])
-			}
+	uiSock := filepath.Join(runDir, "ui.sock")
+	proxy, err := shared.ServeUI(ctx, uiSock, codexSock, permissions, func(id string) {
+		previous := pusher.conversation()
+		logf("selected codex thread %s", id)
+		if previous != id {
+			asks.reset(id)
 		}
-	}()
+		pusher.setConversation(id)
+		if previous != "" && previous != id {
+			go announceNewConversation(ctx, b, codename)
+		}
+	}, func(id string) {
+		// Only a headless wake of this exact thread can fall back. Later
+		// /resume attempts in a running session are unrelated.
+		if wakeTarget.OwnerID != "" && headlessWake && len(codexArgs) >= 2 && codexArgs[len(codexArgs)-2] == "resume" && codexArgs[len(codexArgs)-1] == id && pusher.conversation() == "" {
+			missing.Store(true)
+		}
+	})
+	if err != nil {
+		return err
+	}
+	defer proxy.Close()
+	if shared == nil {
+		go b.Run(ctx)
+	}
 
-	go b.Run(ctx)
-
-	return runTerminalUI(codexBin, append([]string{"--remote", "unix://" + codexSock}, codexArgs...), os.Environ())
+	run := func(args []string) error {
+		return runTerminalUI(codexBin, append([]string{"--remote", "unix://" + uiSock}, args...), os.Environ())
+	}
+	err = run(codexArgs)
+	if err != nil || ctx.Err() != nil || !missing.Load() || pusher.conversation() != "" {
+		return err
+	}
+	// Keep the same holder and bridge. Stopping the session cannot
+	// accidentally start another holder.
+	fresh.Store(true)
+	return run(codexArgs[:len(codexArgs)-2])
 }
 
 // pipeToTools is `agcrew mcp` when Codex starts it: a pipe between
@@ -336,9 +504,21 @@ func pipeToTools(socket string) error {
 // changes Codex announced so that an approval for them can show what they
 // are.
 type codexAsks struct {
+	thread  string
 	mu      sync.Mutex
 	open    map[string]context.CancelFunc // by request id
 	changes map[string]string             // by item id
+}
+
+func (a *codexAsks) reset(id string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, cancel := range a.open {
+		cancel()
+	}
+	a.thread = id
+	clear(a.open)
+	clear(a.changes)
 }
 
 func (a *codexAsks) add(id string, cancel context.CancelFunc) {
@@ -357,18 +537,20 @@ func (a *codexAsks) notified(method string, params json.RawMessage) {
 	switch method {
 	case "serverRequest/resolved":
 		var p struct {
+			ThreadID  string
 			RequestID json.RawMessage `json:"requestId"`
 		}
 		if json.Unmarshal(params, &p) == nil {
 			a.mu.Lock()
-			if cancel, ok := a.open[string(p.RequestID)]; ok {
+			if cancel, ok := a.open[string(p.RequestID)]; ok && (a.thread == "" || a.thread == p.ThreadID) {
 				cancel()
 			}
 			a.mu.Unlock()
 		}
 	case "item/started":
 		var p struct {
-			Item struct {
+			ThreadID string
+			Item     struct {
 				ID      string `json:"id"`
 				Type    string `json:"type"`
 				Changes []struct {
@@ -385,6 +567,10 @@ func (a *codexAsks) notified(method string, params json.RawMessage) {
 			fmt.Fprintf(&sb, "%s\n%s\n", c.Path, c.Diff)
 		}
 		a.mu.Lock()
+		if a.thread != "" && a.thread != p.ThreadID {
+			a.mu.Unlock()
+			return
+		}
 		if len(a.changes) > 100 {
 			clear(a.changes)
 		}

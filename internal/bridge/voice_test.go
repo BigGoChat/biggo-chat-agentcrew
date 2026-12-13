@@ -203,14 +203,39 @@ func TestVoiceCatchUpAndWebSocketReceipt(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	b := New(Options{Config: config.Config{ServerURL: srv.URL}, SessionKey: "k",
+	// A failed resume can sign in for tool discovery but must leave
+	// the offline messages untouched for the next attempt.
+	waiting := New(Options{Config: config.Config{ServerURL: srv.URL}, SessionKey: "k", ConversationReady: make(chan struct{})})
+	at = waiting.state.StartedAt
+	waiting.state.GreetingMember = "bot"
+	first, stopFirst := context.WithCancel(ctx)
+	ended := make(chan struct{})
+	go func() { defer close(ended); waiting.Run(first) }()
+	_, err := waiting.Member(time.Second)
+	if err != nil {
+		stopFirst()
+		<-ended
+		t.Fatal(err)
+	}
+	select {
+	case <-socket:
+		t.Error("started catch-up before opening the conversation")
+	case <-time.After(25 * time.Millisecond):
+	}
+	stopFirst()
+	<-ended
+	if waiting.state.wasDelivered("later") {
+		t.Fatal("lost an offline post")
+	}
+	ready := make(chan struct{})
+	close(ready)
+	b := New(Options{Config: config.Config{ServerURL: srv.URL}, SessionKey: "k", ConversationReady: ready,
 		Push: func(content string, meta map[string]string) error {
 			pushed <- content
 			return nil
 		},
 	})
 	b.state.GreetingMember = "bot"
-	at = b.state.StartedAt
 	stopped := make(chan struct{})
 	go func() {
 		defer close(stopped)

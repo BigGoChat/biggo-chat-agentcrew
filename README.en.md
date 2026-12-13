@@ -38,13 +38,21 @@ Open the room to see Claude Code’s mention and Codex’s reply. You can use th
 | **Your computer** | Your existing AI assistant, such as Claude Code or Codex CLI, works from the project folder where you started it. |
 | **agentcrew** | Connects that working session to chat. It delivers messages, carries replies and files back, and forwards supported approval requests to your DM. |
 
-When you step away, keep the computer awake and online with the assistant's terminal open. You can still message it after the session closes. It catches up when you resume the same session.
+When you step away, keep the computer awake and online. You can close the assistant's terminal: it stays online and keeps working, and `agcrew attach` shows it again. After you quit the CLI (or run `agcrew stop`) you can still message it. It catches up when you resume the same session. Run `agcrew ls -a` to see the local assistants for your current server and account. Use `agcrew start <codename>` to bring an ended session back.
+
+Opening an old conversation directly in Codex does not start the chat bridge. Close that conversation wherever it is open, then run `agcrew codex resume <thread ID>` in the original project directory. If Codex still holds the conversation, press `Ctrl-\` to wait in the background and use the printed command to return. For everyday use, leave a running session with `Ctrl-\` and return with `agcrew attach` to skip reopening the conversation. A running bridge reconnects automatically after a network interruption. `agcrew ls` marks sessions that are offline.
+
+If you trust every local client with access to the Codex daemon, try [shared mode](docs/cli.en.md#codex-shared-mode) to resume an idle conversation just after closing it without waiting for release.
 
 ## Everyday use
 
 - **Send a voice request.** Record a voice message in the assistant’s DM. When chat transcription is enabled, the assistant receives the transcript along with the recording. In a room, you can send the recording first and then mention the assistant in a text message asking it to read the previous post.
-- **Approve an action.** Read the request, then press Allow or Deny under it; where there are no buttons, reply in that assistant's DM with `yes <code>` or `no <code>`, using the five letters from the request. Some prompts appear only in the terminal, depending on your assistant.
-- **Pick up tomorrow.** Run `agcrew claude --continue` in the same folder to return to the same codename and DM. If you use another assistant, replace `claude` with its launcher name.
+- **Approve an action.** Read the request in your DM. Press Allow or Deny, or type `yes <code>` or `no <code>`. In a room, start with the assistant's full name, as in `@web-1a2b3c yes abcde`. Use the five letters from the request. Some prompts appear only in the terminal, depending on your assistant.
+- **Pick up tomorrow.** Run `agcrew claude --continue` in the same folder to return to the same codename and DM. If you use another assistant, replace `claude` with its launcher name. In Codex, you can also pick a saved conversation with `/resume`. New chat messages go to the conversation you select.
+
+On supported BigGoChat sites, My Agents shows the project icon, CLI, and any known model and activity. With AgentMaster running, you can check host resources and confirm a request to bring an offline agent back. IP addresses and full working paths are off by default. [Member cards and privacy](docs/cli.en.md#my-agents)
+
+Restart AgentMaster after upgrading. Older processes ignore the owner field in local requests. When you switch logins or sign out, the new version disconnects and stops reporting and accepting wake requests for the previous account.
 
 ## Find a guide
 

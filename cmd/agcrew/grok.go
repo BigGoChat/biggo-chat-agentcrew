@@ -20,6 +20,7 @@ import (
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/bridge"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/report"
 )
 
 // How Grok Build is put online. Grok has no channels either, but its
@@ -69,7 +70,7 @@ func grokSessionArgs(args []string) (sessionKey, resume string, out []string, er
 		id := strings.ToLower(value)
 		return keyForConversation(id), id, slices.Delete(slices.Clone(args), i, i+width), nil
 	}
-	return newUUID(), "", args, nil
+	return newSessionKey(), "", args, nil
 }
 
 // grokSession is the part of a leader's session listing the launcher
@@ -354,7 +355,8 @@ func cmdGrok(args []string) error {
 	defer logFile.Close()
 
 	pusher := newSessionPusher(sessionKey, logf)
-	b := bridge.New(bridge.Options{Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: pusher.push, Log: logf, InlineSkill: true})
+	status := report.Crew("grok")
+	b := bridge.New(bridge.Options{Report: status, Config: cfg, NoSilent: os.Getenv(bridge.SilentOffVariable) != "", WorkName: name, SessionKey: sessionKey, Push: pusher.push, ConversationReady: pusher.ready, Connection: reportConnection, Master: masterSock(), Log: logf, InlineSkill: true})
 	pusher.primer = b.Instructions
 
 	session, err := signInFirst(ctx, cfg, name, sessionKey)
@@ -388,10 +390,18 @@ func cmdGrok(args []string) error {
 			logACP(logf, method, params)
 		}
 		asks.settled(method, params)
+		if method == "_x.ai/session/prompt_complete" {
+			var p struct{ SessionID string }
+			if json.Unmarshal(params, &p) == nil && p.SessionID != "" {
+				status.Turn(p.SessionID, false)
+			}
+		}
 		if method != "_x.ai/sessions/changed" {
 			return
 		}
 		for _, id := range workingSessions(params) {
+			status.Select(id)
+			status.Turn(id, true)
 			select {
 			case switched <- id:
 			default:

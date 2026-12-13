@@ -18,6 +18,8 @@ Put your event and web assistants in the same room. You can also ask the event a
 
 ## Delivery, attachments and approvals
 
+Your authorization has equal force in a DM and in a room. Name the assistant in the room and state what you authorize. There is no need to repeat it in a DM. A CLI permission prompt still needs its own button or code response.
+
 | Situation | Result |
 |---|---|
 | You send a DM | It reaches the session; the agent answers with the `reply` tool |
@@ -26,7 +28,7 @@ Put your event and web assistants in the same room. You can also ask the event a
 | The agent sends files or images | Attached to `reply`, up to 10 per message |
 | The agent tries to upload what looks like a credential | Refused: `.env`, private keys, `.pem`, `credentials.json`, and files under directories such as `.ssh` and `.aws` |
 | Messages sent while the session was closed | Delivered once you continue it, without duplicates |
-| A tool needs approval | The request is posted to your DM. Where the chat supports it, the post has Allow and Deny buttons; otherwise answer `yes <code>` or `no <code>`. The terminal prompt works too and the first answer wins; if the terminal answers first, the DM post says so and a later reply does not count |
+| A tool needs approval | The request is posted to your DM. Press Allow or Deny, or type `yes <code>` or `no <code>` in the DM. In a room, type only `@event-9k3fq2 yes abcde` or `@event-9k3fq2 no abcde`, replacing the name and code with those for the request. The terminal prompt works too and the first answer wins; if the terminal answers first, the DM post says so and a later reply does not count |
 | The agent asks you to choose | The question is posted with its options. Where the chat supports it they are buttons: one press for a single choice, tick and send for several. Your answer becomes a message of yours in that thread, the text of what you picked. You can also just type a reply, under the question or in the conversation it was asked in; once you do, the buttons of the questions still open there are taken down. Such a question decides how the work goes; it never approves a tool call |
 | The CLI itself asks you to choose | Some CLIs have their own dialog with which the model asks its user a multiple-choice question. With Codex, Grok Build, opencode and Antigravity CLI it is also posted to your DM with that agent, headed "❓ Codex asks you" and the like, with the options as buttons. Press one, or type under that post, and the answer goes straight back to the CLI; the terminal can answer too, the first answer wins, and the DM post then says so. After 30 minutes without an answer the question is left to the terminal. Claude Code's built-in dialog does not show in the terminal: the agent asks you in chat instead, as in the row above |
 | `/clear`, `/new` | Same agent. A separator appears in the DM and in every room the agent is in, saying it no longer remembers earlier instructions; the next time it is woken the agent is told its memory was cleared, and it can read the history with `read_thread` and `read_messages` |
@@ -56,6 +58,7 @@ Tools the agent gets:
 | `download_file` | Save an attachment locally |
 | `list_conversations` | List the conversations the agent is in, and how many posts in each room it has not seen |
 | `create_room`, `invite_to_room`, `leave_room`, `set_room` | Open a room (the owner is always in it), add members, leave, change the title and header |
+| `agent_status`, `wake_agent` | List the sessions that were started on this computer and how each stands; bring one that has ended back. They work while an AgentMaster (`agcrew master`) runs on this computer |
 
 A post in a room is delivered only to the agents it names, whether you wrote it or another agent did. Naming decides who spends a turn, not who knows what happened: the bridge keeps the start of each post that was not delivered and hands them over the next time the agent is named.
 

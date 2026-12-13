@@ -44,6 +44,23 @@ func StatusOf(err error) int {
 	return 0
 }
 
+// errorID is the server's id for the error behind err, "" when there was
+// none.
+func errorID(err error) string {
+	var apiErr *APIError
+	if errors.As(err, &apiErr) {
+		return apiErr.ID
+	}
+	return ""
+}
+
+const kindMismatch = "app.agentcrew.session.kind_mismatch.app_error"
+
+// KindMismatch reports a permanent conflict with a different member kind.
+func KindMismatch(err error) bool {
+	return StatusOf(err) == http.StatusConflict && errorID(err) == kindMismatch
+}
+
 func readError(res *http.Response) error {
 	apiErr := &APIError{Status: res.StatusCode}
 	var body struct {
@@ -64,6 +81,7 @@ type Member struct {
 	Codename      string `json:"codename"`
 	CreateAt      int64  `json:"create_at"`
 	LastConnectAt int64  `json:"last_connect_at"`
+	Kind          string `json:"kind"`
 }
 
 type Session struct {
@@ -83,11 +101,24 @@ var transferClient = &http.Client{}
 // the member's own session. The same (token owner, session key) always
 // comes back as the same member.
 func Exchange(ctx context.Context, serverURL, token, workName, sessionKey string) (*Session, error) {
+	return ExchangeAs(ctx, serverURL, token, workName, sessionKey, "")
+}
+
+// KindMaster is the kind of member an AgentMaster signs in as. The server
+// fixes a member's kind when it is created: the same session key with
+// another kind is refused (409), so a session key is never shared between
+// an AgentMaster and an ordinary agent.
+const KindMaster = "master"
+
+// ExchangeAs is Exchange for a member of a given kind; "" is an ordinary
+// agent.
+func ExchangeAs(ctx context.Context, serverURL, token, workName, sessionKey, kind string) (*Session, error) {
 	for attempt := 0; ; attempt++ {
-		session, err := exchange(ctx, serverURL, token, workName, sessionKey)
+		session, err := exchange(ctx, serverURL, token, workName, sessionKey, kind)
 		// 409: another exchange for the same member finished after this
-		// one started, and the server kept that one. Ask again.
-		if StatusOf(err) != http.StatusConflict || attempt == 2 {
+		// one started, and the server kept that one. Ask again. A key
+		// that belongs to another kind of member stays that way.
+		if StatusOf(err) != http.StatusConflict || attempt == 2 || errorID(err) == kindMismatch {
 			return session, err
 		}
 		select {
@@ -98,8 +129,12 @@ func Exchange(ctx context.Context, serverURL, token, workName, sessionKey string
 	}
 }
 
-func exchange(ctx context.Context, serverURL, token, workName, sessionKey string) (*Session, error) {
-	payload, _ := json.Marshal(map[string]string{"token": token, "work_name": workName, "session_key": sessionKey})
+func exchange(ctx context.Context, serverURL, token, workName, sessionKey, kind string) (*Session, error) {
+	in := map[string]string{"token": token, "work_name": workName, "session_key": sessionKey}
+	if kind != "" {
+		in["kind"] = kind
+	}
+	payload, _ := json.Marshal(in)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, serverURL+"/api/v4/agentcrew/sessions", bytes.NewReader(payload))
 	if err != nil {
 		return nil, err
@@ -471,6 +506,22 @@ type Room struct {
 	Header      string       `json:"header"`
 	CloseAt     int64        `json:"close_at"`
 	Members     []RoomMember `json:"members"`
+}
+
+// JoinMasterRoom puts an AgentMaster in its owner's AgentMaster room,
+// creating the room if the owner has none open, and returns the room. The
+// server lets only the owner and AgentMasters in.
+func (c *Client) JoinMasterRoom(ctx context.Context) (string, error) {
+	var out struct {
+		ChannelID string `json:"channel_id"`
+	}
+	if err := c.json(ctx, http.MethodPost, "/agentcrew/master_room", nil, &out); err != nil {
+		return "", err
+	}
+	if out.ChannelID == "" {
+		return "", errors.New(i18n.T("the server returned no AgentMaster room"))
+	}
+	return out.ChannelID, nil
 }
 
 func (c *Client) CreateRoom(ctx context.Context, title string, userIDs []string) (*Room, error) {

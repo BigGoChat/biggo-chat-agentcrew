@@ -19,6 +19,7 @@ import (
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/chat"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/config"
 	"github.com/BigGoChat/biggo-chat-agentcrew/internal/i18n"
+	"github.com/BigGoChat/biggo-chat-agentcrew/internal/mcp"
 )
 
 // What the launchers of CLIs without channels (Codex, Grok, opencode, agy)
@@ -67,10 +68,13 @@ type sessionPusher struct {
 	// for the first one. It must not block for long when setConversation
 	// is called from a read loop.
 	onSwitch func(id string, first bool)
-	logf     func(string, ...any)
+	// selectReport changes the reported thread in the same order as current.
+	selectReport func(string)
+	logf         func(string, ...any)
 
 	mu      sync.Mutex
 	current string
+	ready   chan struct{}
 	primed  map[string]bool
 	// pending holds messages until there is a conversation; outbox holds
 	// them until the sender gets to them.
@@ -82,7 +86,7 @@ type sessionPusher struct {
 type delivery struct{ conversation, text string }
 
 func newSessionPusher(sessionKey string, logf func(string, ...any)) *sessionPusher {
-	p := &sessionPusher{sessionKey: sessionKey, primed: map[string]bool{}, logf: logf, wake: make(chan struct{}, 1)}
+	p := &sessionPusher{sessionKey: sessionKey, primed: map[string]bool{}, logf: logf, ready: make(chan struct{}), wake: make(chan struct{}, 1)}
 	go p.sender()
 	return p
 }
@@ -103,6 +107,12 @@ func (p *sessionPusher) setConversation(id string) {
 	}
 	first := p.current == ""
 	p.current = id
+	if p.selectReport != nil {
+		p.selectReport(id)
+	}
+	if first {
+		close(p.ready)
+	}
 	for _, text := range p.pending {
 		p.outbox = append(p.outbox, delivery{id, text})
 	}
@@ -216,17 +226,71 @@ func openBridgeLog(name string) (*os.File, func(string, ...any), error) {
 // terminal, so that a wrong token or an unreachable server is said
 // plainly, and remembers the session as this directory's latest.
 func signInFirst(ctx context.Context, cfg config.Config, name, sessionKey string) (*chat.Session, error) {
+	if login := os.Getenv(holderLoginEnv); login != "" {
+		os.Unsetenv(holderLoginEnv)
+		if login != cfg.LoginID() {
+			return nil, loginMismatch()
+		}
+	}
+	if resumeKey != "" && resumeKey != sessionKey {
+		return nil, loginMismatch()
+	}
+	if wakeTarget.OwnerID != "" && !wakeTarget.matches(cfg) {
+		return nil, loginMismatch()
+	}
+	// Serialize sign-in through recording the PID, including launchers
+	// running directly on a terminal. No concurrent exchange may revoke it.
+	lock, err := lockSession(sessionKey)
+	if err != nil {
+		return nil, err
+	}
+	defer lock.Close()
+	files, err := filepath.Glob(filepath.Join(agentsDir(), "*.json"))
+	if err != nil {
+		return nil, err
+	}
+	owner := cfg.KnownOwner()
+	var prior agentRecord
+	for _, file := range files {
+		var r agentRecord
+		if config.ReadJSON(file, &r) != nil || r.SessionKey != sessionKey {
+			continue
+		}
+		if r.ServerURL != cfg.ServerURL || r.CLI != launchedCLI || (r.OwnerID != "" && owner != "" && r.OwnerID != owner) {
+			return nil, loginMismatch()
+		}
+		if r.alive() {
+			return nil, errors.New(i18n.T("this session is already starting or running"))
+		}
+		// Prefer a verified record over its pre-upgrade copy.
+		if prior.OwnerID == "" {
+			prior = r
+		}
+	}
 	exchangeCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	session, err := chat.Exchange(exchangeCtx, cfg.ServerURL, cfg.Token, name, sessionKey)
 	cancel()
 	if err != nil {
 		return nil, i18n.Errorf("cannot sign in to %s: %w", cfg.ServerURL, err)
 	}
+	member := session.Member
+	for _, expected := range []agentRecord{prior, wakeTarget} {
+		if (expected.OwnerID != "" && expected.OwnerID != member.OwnerID) || (expected.Codename != "" && expected.Codename != member.Codename) {
+			return nil, loginMismatch()
+		}
+	}
+	if err := cfg.RememberOwner(member.OwnerID); err != nil {
+		return nil, err
+	}
+	if err := rememberAgent(cfg.ServerURL, member.OwnerID, sessionKey, member.Codename); err != nil {
+		return nil, err
+	}
 	cwd, _ := os.Getwd()
 	if err := config.WriteJSON(lastSessionPath(), sessionRecord{SessionKey: sessionKey, Directory: cwd}); err != nil {
 		return nil, err
 	}
-	fmt.Fprint(os.Stderr, i18n.Tf("agcrew: this session is online as %s\n", session.Member.Codename))
+	fmt.Fprint(os.Stderr, i18n.Tf("agcrew: signed in as %s, waiting for the chat connection\n", session.Member.Codename))
+	reportCodename(session.Member.Codename)
 	return session, nil
 }
 
@@ -235,6 +299,10 @@ func signInFirst(ctx context.Context, cfg config.Config, name, sessionKey string
 // however many MCP processes the CLI runs, there is one bridge. listed,
 // when given, runs each time the CLI has been handed the list of tools.
 func serveTools(ctx context.Context, b *bridge.Bridge, socket string, listed func()) (net.Listener, error) {
+	return serveGuardedTools(ctx, b, socket, listed, nil)
+}
+
+func serveGuardedTools(ctx context.Context, b *bridge.Bridge, socket string, listed func(), guard func(*mcp.Server)) (net.Listener, error) {
 	listener, err := net.Listen("unix", socket)
 	if err != nil {
 		return nil, err
@@ -249,6 +317,11 @@ func serveTools(ctx context.Context, b *bridge.Bridge, socket string, listed fun
 				defer conn.Close()
 				server := b.ToolServer()
 				server.OnToolsList = listed
+				if guard != nil {
+					guard(server)
+				}
+				stop := context.AfterFunc(ctx, func() { conn.Close() })
+				defer stop()
 				_ = server.Serve(ctx, conn, conn)
 			}()
 		}
@@ -279,9 +352,15 @@ func runTerminalUI(bin string, args, env []string) error {
 	}
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGHUP, syscall.SIGTERM)
+	defer signal.Stop(stop)
+	done := make(chan struct{})
+	defer close(done)
 	go func() {
-		<-stop
-		_ = ui.Process.Signal(syscall.SIGTERM)
+		select {
+		case <-stop:
+			_ = ui.Process.Signal(syscall.SIGTERM)
+		case <-done:
+		}
 	}()
 	err := ui.Wait()
 	var exit *exec.ExitError
@@ -343,8 +422,9 @@ func hasFlag(args []string, flags ...string) bool {
 // continueKey is "continue the last session in this directory": the agent
 // started last here, and the conversation it was last on.
 func continueKey() (sessionKey, conversation string, err error) {
-	var last, current sessionRecord
-	if config.ReadJSON(lastSessionPath(), &last) != nil || last.SessionKey == "" {
+	var current sessionRecord
+	last, ok := lastSession()
+	if !ok {
 		return "", "", errors.New(i18n.T("there is no session started with agentcrew in this directory to continue"))
 	}
 	if config.ReadJSON(hashed("keys", last.SessionKey), &current) != nil || current.ClaudeSessionID == "" {
@@ -360,5 +440,5 @@ func keyForConversation(id string) string {
 	if config.ReadJSON(hashed("aliases", id), &alias) == nil && alias.SessionKey != "" {
 		return alias.SessionKey
 	}
-	return newUUID()
+	return newSessionKey()
 }

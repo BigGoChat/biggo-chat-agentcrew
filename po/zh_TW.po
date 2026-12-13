@@ -6,6 +6,69 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: cmd/agcrew/agents.go
+#: internal/chat/client.go
+msgid "the server returned an incomplete session"
+msgstr "伺服器回傳的 session 不完整"
+
+#: cmd/agcrew/agents.go
+msgid "name one session; agcrew ls -a lists the ones that can be started"
+msgstr "一次指定一個 session；agcrew ls -a 會列出可以啟動的"
+
+#: cmd/agcrew/agents.go
+msgid "say which session: agcrew ls -a lists the ones that can be started"
+msgstr "請指定是哪一個 session；agcrew ls -a 會列出可以啟動的"
+
+#: cmd/agcrew/agents.go
+msgid "more than one session matches %s; agcrew ls -a lists them"
+msgstr "有不只一個 session 符合 %s；用 agcrew ls -a 查看"
+
+#: cmd/agcrew/agents.go
+msgid "no session is called %s; agcrew ls -a lists them"
+msgstr "沒有名為 %s 的 session；用 agcrew ls -a 查看"
+
+#: cmd/agcrew/agents.go
+#: internal/bridge/bridge.go
+msgid "the current login does not match the saved session"
+msgstr "目前登入的伺服器或帳號與保存的 session 不符"
+
+#: cmd/agcrew/agents.go
+msgid "the directory %s is working in is gone: %s"
+msgstr "%s 工作的目錄已經不存在：%s"
+
+#: cmd/agcrew/agents.go
+#: cmd/agcrew/held.go
+msgid "the session could not be started: see %s"
+msgstr "無法啟動 session，詳見 %s"
+
+#: cmd/agcrew/agents.go
+msgid "the session ended as soon as it started"
+msgstr "session 一啟動就結束了"
+
+#: cmd/agcrew/agents.go
+msgid "%[1]s is running already; agcrew attach %[1]s shows it"
+msgstr "%[1]s 已經在執行；用 agcrew attach %[1]s 接上"
+
+#: cmd/agcrew/agents.go
+msgid "%s is running already, on the terminal it was started in"
+msgstr "%s 已經在執行，在啟動它的那個終端機上"
+
+#: cmd/agcrew/agents.go
+msgid "on this system a session runs on the terminal it is started in; start it there with its launcher and --continue"
+msgstr "這個系統上 session 只能在啟動它的終端機上執行；請在終端機用啟動器加上 --continue 啟動"
+
+#: cmd/agcrew/agents.go
+msgid "agcrew: %[1]s was started but is not online yet. It may be waiting for an answer: agcrew attach %[1]s shows it\n"
+msgstr "agcrew：%[1]s 已啟動，但還沒上線。它可能在等人回答問題：用 agcrew attach %[1]s 查看\n"
+
+#: cmd/agcrew/agents.go
+msgid "agcrew: %[1]s is online again, in a new conversation: the one it was on could not be opened. To see it: agcrew attach %[1]s\n"
+msgstr "agcrew：%[1]s 重新上線了，但開的是新對話：原本的對話無法開啟。要查看：agcrew attach %[1]s\n"
+
+#: cmd/agcrew/agents.go
+msgid "agcrew: %[1]s is online again. To see it: agcrew attach %[1]s\n"
+msgstr "agcrew：%[1]s 重新上線了。要查看：agcrew attach %[1]s\n"
+
 #: cmd/agcrew/agy.go
 msgid "agcrew agy only starts the interactive interface; run subcommands with agy %s directly"
 msgstr "agcrew agy 只啟動互動式介面；子指令請直接執行 agy %s"
@@ -65,6 +128,26 @@ msgid "— `%s` cannot reach agy, so chat messages are not getting into this ses
 msgstr "— `%s` 連不上 agy，聊天訊息送不進這個 session。請重新啟動它。—"
 
 #: cmd/agcrew/codex.go
+msgid "Codex chat bridge connected."
+msgstr "Codex 已連上聊天室。"
+
+#: cmd/agcrew/codex.go
+msgid "Codex chat bridge disconnected. The launcher is running."
+msgstr "Codex 啟動器執行中，尚未連上聊天室。"
+
+#: cmd/agcrew/codex.go
+msgid "Codex launcher running directly. Chat connection status unavailable."
+msgstr "Codex 啟動器直接在終端機執行，無法確認聊天室連線狀態。"
+
+#: cmd/agcrew/codex.go
+msgid "No chat bridge detected. Codex still has this thread open. Close it in all apps, then run agcrew codex resume %s in a terminal. It will wait for the thread to be released."
+msgstr "未偵測到聊天室橋接。Codex 仍開著這段對話。請在所有程式中關閉這段對話，再於終端機執行 agcrew codex resume %s，啟動器會等候 Codex 釋放對話。"
+
+#: cmd/agcrew/codex.go
+msgid "No chat bridge detected for this Codex thread. To reconnect, exit Codex and run agcrew codex resume %s"
+msgstr "未偵測到這段 Codex 對話的聊天室橋接。要重新連線，請先離開 Codex，再執行 agcrew codex resume %s"
+
+#: cmd/agcrew/codex.go
 msgid "Give the id of the session to continue (agcrew codex resume <id>), or use --continue for the last session in this directory"
 msgstr "請指定要接續的 session id（agcrew codex resume <id>），或用 --continue 接續這個目錄上一次的 session"
 
@@ -75,6 +158,10 @@ msgstr "%s 沒有在時限內啟動"
 #: cmd/agcrew/codex.go
 msgid "%s exited right after starting"
 msgstr "%s 啟動後就結束了"
+
+#: cmd/agcrew/codex.go
+msgid "agcrew: using the shared Codex daemon. Only use this mode with trusted local clients."
+msgstr "agcrew：正在使用共用的 Codex 背景服務。請只在信任其他本機用戶端時使用這個模式。"
 
 #: cmd/agcrew/codex.go
 msgid "cannot start codex app-server: %w"
@@ -117,6 +204,30 @@ msgstr "Codex 要修改檔案"
 msgid "Change files"
 msgstr "修改檔案"
 
+#: cmd/agcrew/codex_lock.go
+msgid "Codex still has this conversation open. Close it in other apps and retry after Codex releases it."
+msgstr "Codex 仍占用這段對話。請在其他程式中關閉這段對話，等 Codex 釋放後再試。"
+
+#: cmd/agcrew/codex_lock.go
+msgid "agcrew: close this conversation in other windows. It will resume automatically when Codex releases it."
+msgstr "agcrew：請在其他視窗關閉這段對話，Codex 釋放後就會自動接回。"
+
+#: cmd/agcrew/codex_lock.go
+msgid "timed out waiting for Codex. Close this conversation everywhere, then retry the same agcrew command."
+msgstr "等候 Codex 逾時。請在所有視窗關閉這段對話，再執行一次相同的 agcrew 指令。"
+
+#: cmd/agcrew/codex_lock.go
+msgid "Waiting for Codex (%d s). Ctrl-C cancels."
+msgstr "已等候 Codex %d 秒，按 Ctrl-C 取消。"
+
+#: cmd/agcrew/codex_lock.go
+msgid "Waiting for Codex (%d s). Ctrl-\\ waits in the background. Ctrl-C cancels."
+msgstr "已等候 Codex %d 秒，按 Ctrl-\\ 在背景等候，按 Ctrl-C 取消。"
+
+#: cmd/agcrew/codex_lock.go
+msgid "Codex released the conversation. Resuming now."
+msgstr "Codex 已釋放對話，正在接回。"
+
 #: cmd/agcrew/completion.go
 msgid "Start %s and bring this session online"
 msgstr "啟動 %s，並讓這個 session 上線"
@@ -132,6 +243,26 @@ msgstr "指令"
 #: cmd/agcrew/completion.go
 msgid "Save the agentcrew token"
 msgstr "儲存 agentcrew token"
+
+#: cmd/agcrew/completion.go
+msgid "List the sessions that are running"
+msgstr "列出執行中的 session"
+
+#: cmd/agcrew/completion.go
+msgid "Show a session on this terminal"
+msgstr "把 session 顯示在這個終端機"
+
+#: cmd/agcrew/completion.go
+msgid "Bring a session that has ended back online"
+msgstr "讓已結束的 session 重新上線"
+
+#: cmd/agcrew/completion.go
+msgid "End a running session"
+msgstr "結束執行中的 session"
+
+#: cmd/agcrew/completion.go
+msgid "Run the AgentMaster, which brings ended sessions back"
+msgstr "執行 AgentMaster，把已結束的 session 叫回來"
 
 #: cmd/agcrew/completion.go
 msgid "Show the current settings"
@@ -205,6 +336,104 @@ msgstr "無法啟動 grok 的 leader：%w（記錄在 %s）"
 msgid "cannot create the grok conversation: %w (log: %s)"
 msgstr "無法建立 grok 的對話：%w（記錄在 %s）"
 
+#: cmd/agcrew/held.go
+#: cmd/agcrew/supervise.go
+msgid "this session is already starting or running"
+msgstr "這個 session 已在啟動或執行中"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: %s is still running, so it is shown here and not started a second time\n"
+msgstr "agcrew: %s 仍在執行，直接接回它的畫面\n"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: this session keeps running when this terminal is closed. Ctrl-\\ leaves it too; `agcrew attach` brings it back, quitting the CLI ends it.\n"
+msgstr "agcrew：關掉這個終端機，session 仍會繼續執行。按 Ctrl-\\ 也可以離開而不結束；用 `agcrew attach` 接回來，離開 CLI 才會結束。\n"
+
+#: cmd/agcrew/held.go
+msgid "the path of the state directory is too long to put a socket in: %s"
+msgstr "狀態目錄的路徑太長，放不下 socket：%s"
+
+#: cmd/agcrew/held.go
+msgid "too many sessions are running under the name %s"
+msgstr "以 %s 為名的執行中 session 太多"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: %[1]s keeps running. To return, run %[2]s attach %[1]s\n"
+msgstr "agcrew：%[1]s 繼續執行。要接回畫面，請執行 %[2]s attach %[1]s\n"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: %s is now shown on another terminal\n"
+msgstr "agcrew：%s 已改由另一個終端機顯示\n"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: the connection to %s was lost: %v\n"
+msgstr "agcrew：與 %s 的連線中斷：%v\n"
+
+#: cmd/agcrew/held.go
+msgid "name one session; agcrew ls lists the ones that are running"
+msgstr "一次指定一個 session；agcrew ls 會列出執行中的"
+
+#: cmd/agcrew/held.go
+msgid "no session is running"
+msgstr "沒有執行中的 session"
+
+#: cmd/agcrew/held.go
+msgid "more than one running session matches %s; agcrew ls lists them"
+msgstr "有不只一個執行中的 session 符合 %s；用 agcrew ls 查看"
+
+#: cmd/agcrew/held.go
+msgid "no running session is called %s; agcrew ls lists them"
+msgstr "沒有名為 %s 的執行中 session；用 agcrew ls 查看"
+
+#: cmd/agcrew/held.go
+msgid "say which session: agcrew ls lists the ones that are running"
+msgstr "請指定是哪一個 session；agcrew ls 會列出執行中的"
+
+#: cmd/agcrew/held.go
+msgid "on this system a session stays on the terminal it was started in; there is none to attach to"
+msgstr "這個系統上 session 只能跑在啟動它的終端機上，沒有可以接回的 session"
+
+#: cmd/agcrew/held.go
+msgid "agcrew attach shows a session on a terminal, and this is not one"
+msgstr "agcrew attach 要在終端機上執行，這裡不是終端機"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: %s was not running; starting it again\n"
+msgstr "agcrew：%s 沒有在執行，重新啟動它\n"
+
+#: cmd/agcrew/held.go
+#: cmd/agcrew/main.go
+msgid "unknown argument: %s"
+msgstr "不認得的參數：%s"
+
+#: cmd/agcrew/held.go
+msgid "No session is running, and none is known that could be started.\n"
+msgstr "沒有執行中的 session，也沒有可以啟動的紀錄。\n"
+
+#: cmd/agcrew/held.go
+msgid "No session is running.\n"
+msgstr "沒有執行中的 session。\n"
+
+#: cmd/agcrew/held.go
+msgid "(not online)"
+msgstr "（尚未上線）"
+
+#: cmd/agcrew/held.go
+msgid "(on a terminal)"
+msgstr "（已接上終端機）"
+
+#: cmd/agcrew/held.go
+msgid "(on the terminal it was started in)"
+msgstr "（在啟動它的終端機上）"
+
+#: cmd/agcrew/held.go
+msgid "(ended; agcrew start brings it back)"
+msgstr "（已結束；agcrew start 可叫回來）"
+
+#: cmd/agcrew/held.go
+msgid "agcrew: %s was stopped\n"
+msgstr "agcrew：已停止 %s\n"
+
 #: cmd/agcrew/main.go
 msgid ""
 "agcrew — bring a coding agent's CLI session online in BigGoChat as your agent\n"
@@ -218,6 +447,17 @@ msgid ""
 "  agcrew grok [grok args]         start Grok Build and bring this session online\n"
 "  agcrew opencode [args]          start opencode and bring this session online\n"
 "  agcrew agy [agy args]           start Antigravity CLI and bring this session online\n"
+"  agcrew ls                       list the sessions that are running (or: list);\n"
+"                                  -a adds the ones that ended and can be started\n"
+"  agcrew attach [name]            show a session on this terminal, starting it\n"
+"                                  again if it has ended\n"
+"  agcrew start [name]             bring a session that has ended back online,\n"
+"                                  without a terminal\n"
+"  agcrew stop [name]              end a running session (or: rm)\n"
+"  agcrew master                   run this account's AgentMaster, which brings\n"
+"                                  ended sessions back when an agent asks;\n"
+"                                  enable has the system start it, disable\n"
+"                                  stops that, status says whether one runs\n"
 "  agcrew status                   show the current settings\n"
 "  agcrew update                   upgrade to the latest version\n"
 "  agcrew completion <shell>       print the Tab completion setup (bash, zsh, fish)\n"
@@ -228,6 +468,12 @@ msgid ""
 "  agcrew claude --continue        continue the last session in this directory\n"
 "                                  (the same agent identity)\n"
 "  agcrew claude --resume <id>     continue the given session\n"
+"\n"
+"A session keeps running when its terminal is closed, and when you leave it with\n"
+"Ctrl-\\: the agent stays online, and agcrew attach shows it again. Quitting the\n"
+"CLI ends it, as does agcrew stop. A session that has ended comes back under the\n"
+"same name, on the conversation it was on, with agcrew start <name>. Set\n"
+"AGENTCREW_NO_DETACH=1 to tie a session to the terminal it was started in.\n"
 "\n"
 "At start it checks for a new version at most once a day and says so before the\n"
 "CLI starts; set AGENTCREW_NO_UPDATE_CHECK=1 to turn that off.\n"
@@ -245,6 +491,14 @@ msgstr ""
 "  agcrew grok [grok 的參數]        啟動 Grok Build，並讓這個 session 上線\n"
 "  agcrew opencode [參數]           啟動 opencode，並讓這個 session 上線\n"
 "  agcrew agy [agy 的參數]          啟動 Antigravity CLI，並讓這個 session 上線\n"
+"  agcrew ls                       列出執行中的 session（也可以打 list）；\n"
+"                                  加 -a 連同已結束、可以再啟動的一起列出\n"
+"  agcrew attach [名稱]            把 session 顯示在這個終端機；已結束的會先再啟動\n"
+"  agcrew start [名稱]             讓已結束的 session 重新上線，不需要終端機\n"
+"  agcrew stop [名稱]              結束執行中的 session（也可以打 rm）\n"
+"  agcrew master                   執行這個帳號的 AgentMaster：agent 提出要求時，把\n"
+"                                  已結束的 session 叫回來；enable 讓系統自動啟動它，\n"
+"                                  disable 取消，status 查看它是否在執行\n"
 "  agcrew status                   顯示目前的設定\n"
 "  agcrew update                   升級到最新版本\n"
 "  agcrew completion <shell>       印出 Tab 補全的設定（bash、zsh、fish）\n"
@@ -253,6 +507,11 @@ msgstr ""
 "agcrew claude 會把其餘參數原樣交給 claude。接續先前的 session：\n"
 "  agcrew claude --continue        接續這個目錄上一次的 session（同一個 agent 身分）\n"
 "  agcrew claude --resume <id>     接續指定的 session\n"
+"\n"
+"關掉終端機、或按 Ctrl-\\ 離開之後，session 仍會繼續執行：agent 保持上線，\n"
+"用 agcrew attach 接回來。離開 CLI 或執行 agcrew stop 才會結束。已結束的\n"
+"session 可以用 agcrew start <名稱> 叫回來：同一個名稱，接著原本的對話。\n"
+"設定 AGENTCREW_NO_DETACH=1 可以讓 session 跟著啟動它的終端機。\n"
 "\n"
 "啟動時每天最多檢查一次有沒有新版本，有的話在啟動前提示；設定\n"
 "AGENTCREW_NO_UPDATE_CHECK=1 可關閉。\n"
@@ -267,10 +526,6 @@ msgid ""
 msgstr ""
 "不認得的指令：%s\n"
 "\n"
-
-#: cmd/agcrew/main.go
-msgid "unknown argument: %s"
-msgstr "不認得的參數：%s"
 
 #: cmd/agcrew/main.go
 msgid "agentcrew token (not shown as you type): "
@@ -337,6 +592,10 @@ msgid "Upgraded from %s to %s (%s). Sessions that are running are not affected; 
 msgstr "已從 %s 升級到 %s（%s）。正在執行的 session 不受影響，下次啟動才會用新版本。\n"
 
 #: cmd/agcrew/main.go
+msgid "The AgentMaster was restarted on the new version; the sessions it started keep running.\n"
+msgstr "AgentMaster 已以新版本重新啟動；它啟動的 session 會繼續執行。\n"
+
+#: cmd/agcrew/main.go
 msgid "--fork-session is not supported: start a new session with agcrew claude"
 msgstr "不支援 --fork-session：請直接用 agcrew claude 開新的 session"
 
@@ -358,22 +617,81 @@ msgid "the claude command was not found; install Claude Code first"
 msgstr "找不到 claude 指令，請先安裝 Claude Code"
 
 #: cmd/agcrew/main.go
-#: cmd/agcrew/supervise.go
-msgid "cannot sign in to %s: %w"
-msgstr "無法登入 %s：%w"
-
-#: cmd/agcrew/main.go
-#: cmd/agcrew/supervise.go
-msgid "agcrew: this session is online as %s\n"
-msgstr "agcrew：這個 session 以 %s 上線\n"
-
-#: cmd/agcrew/main.go
 msgid "agcrew: could not write the skill (%v), skipping\n"
 msgstr "agcrew：無法寫出 skill（%v），略過\n"
 
 #: cmd/agcrew/main.go
 msgid "no session key: start with `agcrew claude`"
 msgstr "沒有 session key：請用 `agcrew claude` 啟動"
+
+#: cmd/agcrew/master.go
+msgid "the owner (AgentMaster room)"
+msgstr "擁有者（AgentMaster 會議室）"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s and was refused: %[3]d sessions are running, the most this AgentMaster starts\n"
+msgstr "agcrew：%[1]s 要求啟動 %[2]s，已拒絕：執行中的 session 有 %[3]d 個，已達這個 AgentMaster 的上限\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s and was refused: it has asked too often\n"
+msgstr "agcrew：%[1]s 要求啟動 %[2]s，已拒絕：它要求得太頻繁\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s, which could not be started: %[3]v\n"
+msgstr "agcrew：%[1]s 要求啟動 %[2]s，但啟動不了：%[3]v\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s, which was started but is not online yet. It may be waiting for an answer: agcrew attach %[2]s shows it\n"
+msgstr "agcrew：%[1]s 要求啟動 %[2]s，已啟動但還沒上線。它可能在等人回答問題：用 agcrew attach %[2]s 查看\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s, which is online again, in a new conversation\n"
+msgstr "agcrew：%[1]s 要求啟動 %[2]s，它已在新的對話重新上線\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: %[1]s asked for %[2]s, which is online again\n"
+msgstr "agcrew：%[1]s 要求啟動 %[2]s，它已重新上線\n"
+
+#: cmd/agcrew/master.go
+msgid "usage: agcrew master [status|enable|disable]"
+msgstr "用法：agcrew master [status|enable|disable]"
+
+#: cmd/agcrew/master.go
+#: cmd/agcrew/service.go
+msgid "on this system a session runs on the terminal it is started in, so there is nothing an AgentMaster could start"
+msgstr "在這個系統上 session 直接跑在啟動它的終端機上，AgentMaster 沒有可以啟動的對象"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: the AgentMaster of this account is running. It brings a session that has ended back online when an agent asks for it, or when you press a button in the AgentMaster room of the chat. Ctrl-C ends it; the sessions it started keep running\n"
+msgstr "agcrew：這個帳號的 AgentMaster 執行中。agent 要求、或你在聊天室的 AgentMaster 會議室按下按鈕時，它會把已結束的 session 叫回來上線。按 Ctrl-C 結束它，它啟動的 session 會繼續執行\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: an AgentMaster is running for this account already, so this one ends\n"
+msgstr "agcrew：這個帳號已經有一個 AgentMaster 在執行，所以這一個結束\n"
+
+#: cmd/agcrew/master.go
+msgid "an AgentMaster is running for this account already; agcrew master status shows it"
+msgstr "這個帳號已經有一個 AgentMaster 在執行；agcrew master status 可以查看"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: the AgentMaster of this account is running (process %[1]d, since %[2]s) and starts by itself\n"
+msgstr "agcrew：這個帳號的 AgentMaster 執行中（行程 %[1]d，自 %[2]s 起），並且會自動啟動\n"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: the AgentMaster of this account is running in a terminal (process %[1]d, since %[2]s)\n"
+msgstr "agcrew：這個帳號的 AgentMaster 在終端機裡執行中（行程 %[1]d，自 %[2]s 起）\n"
+
+#: cmd/agcrew/master.go
+msgid "the AgentMaster is set up to start by itself but is not running; %s says why"
+msgstr "AgentMaster 已設定為自動啟動，但沒有在執行；原因可以用 %s 查看"
+
+#: cmd/agcrew/master.go
+msgid "no AgentMaster is running for this account. agcrew master starts it here; agcrew master enable has it start by itself"
+msgstr "這個帳號沒有執行中的 AgentMaster。agcrew master 在這裡啟動它；agcrew master enable 讓它自動啟動"
+
+#: cmd/agcrew/master.go
+msgid "agcrew: it is in the AgentMaster room as %s\n"
+msgstr "agcrew：它在 AgentMaster 會議室裡的代號是 %s\n"
 
 #: cmd/agcrew/opencode.go
 msgid "cannot run %s --version: %w"
@@ -426,6 +744,54 @@ msgstr "無法建立 opencode 的 session：%w（記錄在 %s）"
 #: cmd/agcrew/opencode.go
 msgid "opencode asks for permission"
 msgstr "opencode 要求權限"
+
+#: cmd/agcrew/service.go
+msgid "starting the AgentMaster by itself is supported on Linux (systemd) and macOS"
+msgstr "只有 Linux（systemd）與 macOS 支援讓 AgentMaster 自動啟動"
+
+#: cmd/agcrew/service.go
+msgid "an AgentMaster is running in a terminal (process %d); end it with Ctrl-C first, then run this again"
+msgstr "有一個 AgentMaster 在終端機裡執行中（行程 %d）；請先按 Ctrl-C 結束它，再執行一次"
+
+#: cmd/agcrew/service.go
+msgid "the AgentMaster was set up to start by itself but is not answering; %s says why"
+msgstr "AgentMaster 已設定為自動啟動，但沒有回應；原因可以用 %s 查看"
+
+#: cmd/agcrew/service.go
+msgid "agcrew: the AgentMaster is running (process %d) and starts by itself when you log in; it ends when you log out. For it to start with the computer instead, run: loginctl enable-linger\n"
+msgstr "agcrew：AgentMaster 執行中（行程 %d），之後會在你登入時自動啟動，登出時結束。要讓它隨電腦開機啟動，請執行：loginctl enable-linger\n"
+
+#: cmd/agcrew/service.go
+msgid "agcrew: the AgentMaster is running (process %d) and starts by itself when the computer starts\n"
+msgstr "agcrew：AgentMaster 執行中（行程 %d），之後會隨電腦開機自動啟動\n"
+
+#: cmd/agcrew/service.go
+msgid "agcrew: the AgentMaster is running (process %d) and starts by itself when you log in\n"
+msgstr "agcrew：AgentMaster 執行中（行程 %d），之後會在你登入時自動啟動\n"
+
+#: cmd/agcrew/service.go
+msgid "agcrew: it finds the CLIs on the PATH this was run with; after installing a CLI elsewhere, run agcrew master enable again. Its log: %s\n"
+msgstr "agcrew：它用執行這個指令時的 PATH 尋找各個 CLI；把 CLI 安裝到別的地方之後，請再執行一次 agcrew master enable。紀錄：%s\n"
+
+#: cmd/agcrew/service.go
+msgid "the AgentMaster is not set up to start by itself"
+msgstr "AgentMaster 沒有設定為自動啟動"
+
+#: cmd/agcrew/service.go
+msgid "could not confirm that AgentMaster stopped; the service file was kept"
+msgstr "無法確認 AgentMaster 已停止，已保留服務設定檔"
+
+#: cmd/agcrew/service.go
+msgid "agcrew: the AgentMaster has ended and no longer starts by itself. The sessions it started keep running\n"
+msgstr "agcrew：AgentMaster 已結束，之後不會再自動啟動。它啟動的 session 會繼續執行\n"
+
+#: cmd/agcrew/supervise.go
+msgid "cannot sign in to %s: %w"
+msgstr "無法登入 %s：%w"
+
+#: cmd/agcrew/supervise.go
+msgid "agcrew: signed in as %s, waiting for the chat connection\n"
+msgstr "agcrew：已用 %s 登入，等待連上聊天室\n"
 
 #: cmd/agcrew/supervise.go
 msgid "— `%s` started a new conversation, which does not have the memory of the earlier one. It does not remember what it was told before; explain again if needed, or ask it to read the chat history. —"
@@ -560,6 +926,28 @@ msgstr "⏸ 這個房間裡，agent 之間互相指名的次數已達上限，�
 msgid "⏸ Within %d minutes this room had %d messages in which agents named each other, so delivery is paused for %d minutes. Say anything in this room and it resumes at once."
 msgstr "⏸ 這個房間在 %d 分鐘內有 %d 則 agent 互相指名的訊息，先暫停送達 %d 分鐘。你在這個房間回任何一句話，就會提前恢復。"
 
+#: internal/bridge/mastertools.go
+msgid "no AgentMaster is running on this computer, so sessions cannot be brought back from here. Your owner starts it with: agcrew master"
+msgstr "這台電腦沒有執行中的 AgentMaster，所以無法從這裡把 session 叫回來。擁有者可以用這個指令啟動：agcrew master"
+
+#: internal/bridge/mastertools.go
+#: internal/bridge/tools.go
+msgid "a member's codename is required"
+msgstr "需要成員的代號"
+
+#: internal/bridge/mastertools.go
+msgid "that is this session, and it is running"
+msgstr "那就是這個 session，它正在執行"
+
+#: internal/bridge/mastertools.go
+msgid "%s has no session on this computer that could be brought back; agent_status lists the ones there are"
+msgstr "%s 在這台電腦上沒有可以叫回來的 session；agent_status 會列出有哪些"
+
+#: internal/bridge/mastertools.go
+#: internal/masterroom/room.go
+msgid "%s could not be started. Check the AgentMaster log on this computer."
+msgstr "無法啟動 %s。請在這台電腦查看 AgentMaster 的紀錄。"
+
 #: internal/bridge/question.go
 msgid "❓ **%s asks you: %s**\n"
 msgstr "❓ **%s 問你：%s**\n"
@@ -601,10 +989,6 @@ msgstr ""
 #: internal/bridge/settled.go
 msgid "Answered at the terminal; no need to reply to this one."
 msgstr "已在終端機上回答，不必再回覆這則。"
-
-#: internal/bridge/tools.go
-msgid "a member's codename is required"
-msgstr "需要成員的代號"
 
 #: internal/bridge/tools.go
 msgid "%s was not found: only your owner or an agent of the same owner can be added (%w)"
@@ -759,12 +1143,16 @@ msgid "cannot read the list of conversations: %w"
 msgstr "讀不到對話清單：%w"
 
 #: internal/chat/client.go
-msgid "the server returned an incomplete session"
-msgstr "伺服器回傳的 session 不完整"
-
-#: internal/chat/client.go
 msgid "the server returned no file information: %s"
 msgstr "伺服器沒有回傳檔案資訊：%s"
+
+#: internal/chat/client.go
+msgid "the server returned no AgentMaster room"
+msgstr "伺服器沒有回傳 AgentMaster 會議室"
+
+#: internal/codex/ui.go
+msgid "Cannot verify this conversation's agentcrew connection. Close other Codex windows and retry."
+msgstr "無法確認這段對話已連到本次啟動的 agentcrew。請在其他 Codex 視窗關閉這段對話後重試。"
 
 #: internal/config/config.go
 msgid "the server address must be an http or https URL: %q"
@@ -781,6 +1169,166 @@ msgstr "讀不到設定檔 %s：%w"
 #: internal/config/config.go
 msgid "no agentcrew token is set yet; run `agcrew login` first"
 msgstr "尚未設定 agentcrew token，請先執行 `agcrew login`"
+
+#: internal/masterroom/room.go
+msgid "agcrew: cannot save %[1]s: %[2]v\n"
+msgstr "agcrew：無法儲存 %[1]s：%[2]v\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: not in the AgentMaster room: this computer is not signed in to the chat (agcrew login)\n"
+msgstr "agcrew：沒有進入 AgentMaster 會議室：這台電腦沒有登入聊天室（agcrew login）\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: in the AgentMaster room as %s\n"
+msgstr "agcrew：已進入 AgentMaster 會議室，代號 %s\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: the connection to the AgentMaster room broke: %v\n"
+msgstr "agcrew：與 AgentMaster 會議室的連線中斷：%v\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: cannot reach the chat for the AgentMaster room: %v\n"
+msgstr "agcrew：連不上聊天室，無法進入 AgentMaster 會議室：%v\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: not in the AgentMaster room: this chat server has none\n"
+msgstr "agcrew：沒有進入 AgentMaster 會議室：這個聊天伺服器沒有這個功能\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: not in the AgentMaster room: %v\n"
+msgstr "agcrew：沒有進入 AgentMaster 會議室：%v\n"
+
+#: internal/masterroom/room.go
+msgid "agcrew: cannot read the AgentMaster room: %v\n"
+msgstr "agcrew：無法讀取 AgentMaster 會議室：%v\n"
+
+#: internal/masterroom/room.go
+msgid "%s is back online, on the conversation it was on."
+msgstr "%s 回來了，接著原本的對話。"
+
+#: internal/masterroom/room.go
+msgid "%s is back online, in a new conversation: the one it was on could not be continued."
+msgstr "%s 回來了，但原本的對話接不下去，開了新的對話。"
+
+#: internal/masterroom/room.go
+msgid "%[1]s was started but is not online yet. It may be waiting for an answer: agcrew attach %[2]s on %[3]s shows it."
+msgstr "%[1]s 已經啟動，但還沒上線，可能在等人回答問題：在 %[3]s 上執行 agcrew attach %[2]s 查看。"
+
+#: internal/masterroom/room.go
+msgid "%s is running already."
+msgstr "%s 已經在執行了。"
+
+#: internal/masterroom/room.go
+msgid "No session called %[1]s was started on %[2]s."
+msgstr "%[2]s 上沒有啟動過叫 %[1]s 的 session。"
+
+#: internal/masterroom/room.go
+msgid "%[1]s was not started: %[2]s sessions run on %[3]s, the most this AgentMaster starts."
+msgstr "沒有啟動 %[1]s：%[3]s 上已經有 %[2]s 個 session 在執行，是這個 AgentMaster 的上限。"
+
+#: internal/masterroom/room.go
+msgid "This was asked while the AgentMaster on %s was not connected, more than ten minutes ago, so nothing was done. Ask again if it is still wanted."
+msgstr "這個要求是在 %s 的 AgentMaster 沒有連線時送出的，已經超過十分鐘，所以沒有執行。還需要的話請再要求一次。"
+
+#: internal/masterroom/room.go
+msgid "The AgentMaster of %s is here. Write to it here to see this list again."
+msgstr "%s 的 AgentMaster 來了。在這裡對它說話，就會再列出一次。"
+
+#: internal/masterroom/room.go
+msgid "agcrew: cannot post in the AgentMaster room: %v\n"
+msgstr "agcrew：無法在 AgentMaster 會議室發文：%v\n"
+
+#: internal/masterroom/room.go
+msgid "Show the list again"
+msgstr "重新列出"
+
+#: internal/masterroom/room.go
+msgid "Bring back %s"
+msgstr "叫回 %s"
+
+#: internal/masterroom/room.go
+msgid "No session has been started on %s yet."
+msgstr "%s 上還沒有啟動過任何 session。"
+
+#: internal/masterroom/room.go
+msgid "Sessions on %s:"
+msgstr "%s 上的 session："
+
+#: internal/masterroom/room.go
+msgid "and %d more"
+msgstr "還有 %d 個"
+
+#: internal/masterroom/room.go
+msgid "None of them has ended."
+msgstr "沒有已結束的。"
+
+#: internal/masterroom/room.go
+msgid "Press a button to bring an ended session back, or write its codename here."
+msgstr "按按鈕把已結束的 session 叫回來，或在這裡打它的代號。"
+
+#: internal/masterroom/room.go
+msgid "online"
+msgstr "在線"
+
+#: internal/masterroom/room.go
+msgid "not online"
+msgstr "未連線"
+
+#: internal/masterroom/room.go
+msgid "running in a terminal"
+msgstr "在終端機上執行"
+
+#: internal/masterroom/room.go
+msgid "ended"
+msgstr "已結束"
+
+#: internal/report/activity.go
+msgid "Processing the current request"
+msgstr "處理本輪請求"
+
+#: internal/report/activity.go
+msgid "Last turn ended"
+msgstr "上一輪已結束"
+
+#: internal/report/activity.go
+msgid "Primary quota used: %d%%"
+msgstr "主要額度已用 %d%%"
+
+#: internal/report/activity.go
+msgid "Last turn failed"
+msgstr "上一輪執行失敗"
+
+#: internal/report/activity.go
+msgid "Last turn interrupted"
+msgstr "上一輪已中斷"
+
+#: internal/report/activity.go
+msgid "Running a command"
+msgstr "執行指令"
+
+#: internal/report/activity.go
+msgid "Ran a command"
+msgstr "已執行指令"
+
+#: internal/report/activity.go
+msgid "Editing files"
+msgstr "編輯檔案"
+
+#: internal/report/activity.go
+msgid "Processed file changes"
+msgstr "已處理檔案變更"
+
+#: internal/report/activity.go
+msgid "Using a tool"
+msgstr "使用工具"
+
+#: internal/report/activity.go
+msgid "Called a tool"
+msgstr "已呼叫工具"
+
+#: internal/report/report.go
+msgid "Waiting for tool approval"
+msgstr "等待工具核准"
 
 #: internal/update/update.go
 msgid "%s/latest has no version that can be read"

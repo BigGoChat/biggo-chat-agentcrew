@@ -38,6 +38,14 @@ func prop(kind, description string) map[string]any {
 }
 
 func (b *Bridge) tools() []mcp.Tool {
+	tools := b.chatTools()
+	if b.opt.Master != "" {
+		tools = append(tools, b.masterTools()...)
+	}
+	return tools
+}
+
+func (b *Bridge) chatTools() []mcp.Tool {
 	channelID := prop("string", "The conversation, from the channel_id of a <channel> tag. Omit for the DM with your owner.")
 	return []mcp.Tool{
 		{

@@ -12,7 +12,7 @@ func TestCompletionScripts(t *testing.T) {
 			t.Fatal(err)
 		}
 		// Every command a person runs; mcp and hook are run by the CLIs.
-		for _, command := range []string{"login", "claude", "codex", "grok", "opencode", "agy", "status", "update", "version", "completion"} {
+		for _, command := range []string{"login", "claude", "codex", "grok", "opencode", "agy", "ls", "list", "attach", "start", "stop", "rm", "master", "status", "update", "version", "completion"} {
 			if !strings.Contains(script, command) {
 				t.Errorf("%s: %s is not completed", shell, command)
 			}
