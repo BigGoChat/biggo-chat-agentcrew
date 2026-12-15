@@ -12,7 +12,9 @@
 
 請將 `<id>` 換成 CLI 的對話 ID。opencode 在結束時會印出 `ses_…` 開頭的 ID。Antigravity CLI 只能接續由 `agcrew agy` 啟動的對話。Grok 和 opencode 等工具可以用 `-m` 選模型，例如 `agcrew opencode -m provider/model`。
 
-在 Codex 裡用 `/resume` 選取對話後，聊天室訊息和下次 `agcrew codex --continue` 都會接到該對話。啟動時指定的 `--yolo`、`-s` 或 `-a` 也會套用到接回的對話。Codex 會記住對話的權限，下次要改成唯讀時可用 `agcrew codex resume <id> -s read-only`。
+Codex 的 `/resume` 預設選用 `Cwd`，只列出目前工作目錄的對話。若啟動時有指定 `-C` 或 `--cd`，則使用指定的目錄。要找其他目錄（含子目錄）的對話，按 Tab 移到 `Filter`，再用方向鍵切到 `All`。
+
+選取對話後，聊天室訊息和下次 `agcrew codex --continue` 都會接到該對話。啟動時指定的 `--yolo`、`-s` 或 `-a` 也會套用到接回的對話。Codex 會記住對話的權限，下次要改成唯讀時可用 `agcrew codex resume <id> -s read-only`。
 
 直接用 `codex resume` 開啟對話時，Codex 不會啟動聊天室橋接。可請 Codex 在原工作目錄執行 `agcrew status`。若環境提供 `CODEX_THREAD_ID` 且符合本機對話紀錄，會顯示橋接狀態。未偵測到橋接時，先離開 Codex，再執行提示的 `agcrew codex resume <id>`。同一目錄可能有多個助理，`--continue` 會選上一次啟動的那一個。
 

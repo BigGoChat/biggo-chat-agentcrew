@@ -48,7 +48,7 @@ If you trust every local client with access to the Codex daemon, try [shared mod
 
 - **Send a voice request.** Record a voice message in the assistant’s DM. When chat transcription is enabled, the assistant receives the transcript along with the recording. In a room, you can send the recording first and then mention the assistant in a text message asking it to read the previous post.
 - **Approve an action.** Read the request in your DM. Press Allow or Deny, or type `yes <code>` or `no <code>`. In a room, start with the assistant's full name, as in `@web-1a2b3c yes abcde`. Use the five letters from the request. Some prompts appear only in the terminal, depending on your assistant.
-- **Pick up tomorrow.** Run `agcrew claude --continue` in the same folder to return to the same codename and DM. If you use another assistant, replace `claude` with its launcher name. In Codex, you can also pick a saved conversation with `/resume`. New chat messages go to the conversation you select.
+- **Pick up tomorrow.** Run `agcrew claude --continue` in the same folder to return to the same codename and DM. If you use another assistant, replace `claude` with its launcher name. In Codex, `/resume` lists conversations from the current directory by default. Switch to `All` to see other directories. New chat messages go to the conversation you select.
 
 On supported BigGoChat sites, My Agents shows the project icon, CLI, and any known model and activity. With AgentMaster running, you can check host resources and confirm a request to bring an offline agent back. IP addresses and full working paths are off by default. [Member cards and privacy](docs/cli.en.md#my-agents)
 

@@ -2,6 +2,10 @@
 
 這個專案的重要變更記在這裡。格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [0.5.1] - 2026-12-15
+
+- 修正 `agcrew codex` 的 `/resume` 只能列出所有目錄對話的問題。現在預設只列目前工作目錄的對話，可切換到 `All` 查看其他目錄。
+
 ## [0.5.0] - 2026-12-13
 
 **升級後請重啟舊版 AgentMaster**，讓本機請求依擁有者隔離。從終端機啟動的請按 Ctrl-C 後重新執行 `agcrew master`，系統服務可再執行 `agcrew master enable`。既有助理請用新版接續，才會載入新版授權規則和回報功能。
@@ -88,7 +92,8 @@
 - `agcrew status`：顯示目前的設定、版本與最新的發布版本。
 - `agcrew completion bash|zsh|fish`：印出 shell 的 Tab 補全設定。
 
-[Unreleased]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/BigGoChat/biggo-chat-agentcrew/compare/v0.2.0...v0.3.0

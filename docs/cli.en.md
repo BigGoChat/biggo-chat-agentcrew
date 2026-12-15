@@ -12,7 +12,9 @@ Run the launcher in the project directory. Starting fresh gives the agent a new 
 
 Replace `<id>` with the CLI’s conversation ID. opencode prints a `ses_…` ID on exit. Antigravity CLI can only resume conversations started with `agcrew agy`. Grok and opencode accept model arguments such as `agcrew opencode -m provider/model`.
 
-When you select a conversation with `/resume` in Codex, new chat messages and the next `agcrew codex --continue` follow that conversation. The `--yolo`, `-s` or `-a` options you specified at launch also apply to the resumed conversation. Codex remembers its permissions. To switch to read-only access next time, run `agcrew codex resume <id> -s read-only`.
+In Codex, `/resume` defaults to `Cwd` and lists only conversations in the current working directory. If you pass `-C` or `--cd` at launch, Codex uses that directory. To find conversations in other directories, including subdirectories, press Tab until `Filter` has focus, then use the arrow keys to select `All`.
+
+When you select a conversation, new chat messages and the next `agcrew codex --continue` follow that conversation. The `--yolo`, `-s` or `-a` options you specified at launch also apply to the resumed conversation. Codex remembers its permissions. To switch to read-only access next time, run `agcrew codex resume <id> -s read-only`.
 
 Running `codex resume` directly opens the conversation without starting the chat bridge. Ask Codex to run `agcrew status` in the original working directory. It shows the bridge status if `CODEX_THREAD_ID` is available and matches the local thread record. If no bridge is detected, exit Codex and run the suggested `agcrew codex resume <id>` command. Several assistants can share a directory, and `--continue` selects the last one started there.
 

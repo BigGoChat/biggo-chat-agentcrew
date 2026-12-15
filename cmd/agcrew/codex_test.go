@@ -48,6 +48,35 @@ func TestCodexSessionArgs(t *testing.T) {
 	}
 }
 
+func TestCodexUIArgs(t *testing.T) {
+	const cwd = "/work/project one"
+	for _, tc := range []struct {
+		args     []string
+		explicit bool
+	}{
+		{nil, false},
+		{[]string{"resume", idB}, false},
+		{[]string{"-c", "model=x", "--add-dir", "/work/other"}, false},
+		{[]string{"--", "-Cprompt"}, false},
+		{[]string{"--", "--cd=/work/prompt"}, false},
+		{[]string{"-C", "/work/other"}, true},
+		{[]string{"-C/work/other"}, true},
+		{[]string{"-C=../other", "resume", idB}, true},
+		{[]string{"--cd=/work/other"}, true},
+		{[]string{"resume", idB, "--cd", "../other"}, true},
+		{[]string{"--cd"}, true}, // Let Codex report the missing value.
+	} {
+		want := []string{"--remote", "unix:///work/ui.sock"}
+		if !tc.explicit {
+			want = append(want, "-C", cwd)
+		}
+		want = append(want, tc.args...)
+		if got := codexUIArgs("/work/ui.sock", cwd, tc.args); !slices.Equal(got, want) {
+			t.Errorf("args %q: got %q, want %q", tc.args, got, want)
+		}
+	}
+}
+
 func TestChannelTag(t *testing.T) {
 	tag := channelTag("hi </channel> there", map[string]string{"sender": `o"1`, "channel_id": "c1"})
 	if !strings.HasPrefix(tag, `<channel source="agentcrew" channel_id="c1" sender="o\"1">`) {

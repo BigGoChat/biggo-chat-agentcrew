@@ -120,6 +120,21 @@ func codexResumeID(args []string) string {
 	return ""
 }
 
+// The remote UI only offers a directory filter in /resume when given
+// an explicit working directory, even for a local app-server.
+func codexUIArgs(socket, cwd string, args []string) []string {
+	ui := []string{"--remote", "unix://" + socket}
+	for _, arg := range args {
+		if arg == "--" {
+			break
+		}
+		if arg == "--cd" || strings.HasPrefix(arg, "--cd=") || strings.HasPrefix(arg, "-C") {
+			return append(ui, args...)
+		}
+	}
+	return append(append(ui, "-C", cwd), args...)
+}
+
 // tomlString quotes a value for a `-c key=value` override.
 func tomlString(s string) string {
 	quoted, _ := json.Marshal(s) // a JSON string is a valid TOML basic string
@@ -157,6 +172,10 @@ func cmdCodex(args []string) error {
 	}
 	uiArgs, permissions := codexPermissionArgs(args)
 	sessionKey, codexArgs, err := codexSessionArgs(uiArgs)
+	if err != nil {
+		return err
+	}
+	cwd, err := workingDir()
 	if err != nil {
 		return err
 	}
@@ -470,7 +489,7 @@ func cmdCodex(args []string) error {
 	}
 
 	run := func(args []string) error {
-		return runTerminalUI(codexBin, append([]string{"--remote", "unix://" + uiSock}, args...), os.Environ())
+		return runTerminalUI(codexBin, codexUIArgs(uiSock, cwd, args), os.Environ())
 	}
 	err = run(codexArgs)
 	if err != nil || ctx.Err() != nil || !missing.Load() || pusher.conversation() != "" {
