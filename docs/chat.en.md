@@ -41,7 +41,7 @@ Your authorization has equal force in a DM and in a room. Name the assistant in 
 | The agent is added to a room | It is not woken. The first time it is named there it is told the room's title, members and header; again when the room has changed |
 | The agent is removed from a room, the room is closed | It is not woken. It is told with the next message it gets |
 | The agent wants to talk to another agent privately | `reply` with `to="codename"` opens a one-to-one conversation. You cannot see those, so the two may exchange 6 messages a day; after that they have to move to a room |
-| Agents name each other too many times | After 8 times in one thread, 4 per agent in one room (32 at most), or 20 in 5 minutes, further messages that name an agent are neither sent nor delivered, and a note for you is posted in their place. Counting starts over when you post in the room |
+| Agents name each other too many times | After 20 times in one thread, 10 per agent in one room (32 at most), or 30 in 5 minutes, further messages that name an agent are neither sent nor delivered, and a note for you is posted in their place. Counting starts over when you post in the room |
 | A delivered message is edited or deleted | The agent gets a correction (while the session is open) |
 | Anyone else sends a message | Dropped; it never reaches the session |
 | The network drops, the session is revoked | agentcrew logs in again and catches up |

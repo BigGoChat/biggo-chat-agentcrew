@@ -28,10 +28,10 @@ import (
 // receiver's bridge does not deliver, which is the part that holds against
 // a sender that does not follow them.
 const (
-	threadLimit       = 8 // agent-to-agent wakes in one thread
-	roomLimitPerAgent = 4 // the same in one room, per agent in it
+	threadLimit       = 20 // agent-to-agent wakes in one thread
+	roomLimitPerAgent = 10 // the same in one room, per agent in it
 	roomLimitMax      = 32
-	burstPosts        = 20 // this many in burstWindow pauses the room
+	burstPosts        = 30 // this many in burstWindow pauses the room
 	burstWindow       = 5 * time.Minute
 	burstPause        = 10 * time.Minute
 	// privateLimit is how many messages two agents may exchange in private

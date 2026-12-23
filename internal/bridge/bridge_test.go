@@ -510,7 +510,7 @@ func TestExchangeBetweenAgentsStopsAtALimitUntilTheOwnerSpeaks(t *testing.T) {
 		t.Errorf("after the owner spoke, a new limit must be told again")
 	}
 
-	if roomLimit(1) != 8 || roomLimit(3) != 12 || roomLimit(7) != 28 || roomLimit(20) != roomLimitMax {
+	if roomLimit(1) != 20 || roomLimit(3) != 30 || roomLimit(7) != roomLimitMax || roomLimit(20) != roomLimitMax {
 		t.Errorf("room limits: %d %d %d %d", roomLimit(1), roomLimit(3), roomLimit(7), roomLimit(20))
 	}
 }
